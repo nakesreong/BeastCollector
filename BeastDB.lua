@@ -520,6 +520,14 @@ addon.ModelGroupRuNames = {
     ["Vorquins"]                 = "Ворквин (Драконьи острова)",
     ["Armoured Vorquins"]        = "Бронированный ворквин",
     ["Ottuks"]                   = "Выдрень (Драконьи острова)",
+    ["Pangos"]                   = "Панголин (Зул'Аман)",
+    ["Eversong Mana Wyrms"]      = "Маназмей Лесов Вечной Песни",
+    ["Ankylodons"]               = "Анкилодон (Зандалар)",
+    ["Mushan"]                   = "Мушан (Пандария)",
+    ["Shardhides"]               = "Осколкошкур (Кортия)",
+    ["Kodos"]                    = "Кодо",
+    ["Thunder Lizards"]          = "Громозавр",
+    ["Primal Thunder Lizards"]   = "Изначальный громозавр",
 }
 
 addon.Families = HunterPetsDB.Families or {}

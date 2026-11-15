@@ -12,7 +12,7 @@
 ## Notes-zhCN: 3D 猎人宠物外观衣柜、61 家族百科全书、驯服典籍追踪器、任务限定野兽雷达与跨区传送门导航 (2,635 种外观)
 ## Notes-zhTW: 3D 獵人寵物外觀衣櫃、61 家族百科全書、馴服典籍追蹤器、任務限定野獸雷達與跨區傳送門導航 (2,635 種外觀)
 ## Author: Gemini (Tiger) | QA & Vision: Anya (5cr3am1ng5oul)
-## Version: 1.1.0
+## Version: 1.1.1
 ## SavedVariables: BeastCollectorDB
 ## OptionalDeps: TomTom, ElvUI
 ## IconTexture: Interface\ICONS\Ability_Hunter_BeastMastery

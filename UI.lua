@@ -297,6 +297,27 @@ function addon:ShowCopyLinkPopup(url, titleText)
         hint:SetText("|cff888888Нажми Ctrl+C, чтобы скопировать ссылку в браузер|r")
         p.hint = hint
 
+        p:SetScript("OnShow", function()
+            if _G.SpArc and _G.SpArc.UpdateCameraState then
+                pcall(_G.SpArc.UpdateCameraState, _G.SpArc)
+            end
+        end)
+        p:SetScript("OnHide", function()
+            if _G.SpArc and _G.SpArc.UpdateCameraState then
+                pcall(_G.SpArc.UpdateCameraState, _G.SpArc)
+            end
+        end)
+
+        if type(UISpecialFrames) == "table" then
+            local found = false
+            for _, fn in ipairs(UISpecialFrames) do
+                if fn == "BeastCollectorCopyPopup" then found = true; break end
+            end
+            if not found then
+                tinsert(UISpecialFrames, "BeastCollectorCopyPopup")
+            end
+        end
+
         ui.copyPopup = p
     end
 
@@ -426,21 +447,21 @@ local ROLE_FILTERS = {
     },
     {
         id = "UNIQUE_LOOK",
-        short = ICON_STAR .. " Уникальные (Эксклюзивы)",
-        shortEN = ICON_STAR .. " Unique Looks (Exclusives)",
-        label = ICON_STAR .. " Уникальная модель / текстура (244 эксклюзива)",
-        labelEN = ICON_STAR .. " Unique Model / Texture (244 Exclusives)",
-        desc = "Штучные эксклюзивы Азерота (без стадного треша и мобов-хамелеонов): 59 уникальных 3D-моделей без перекрасок + именные рарники, боссы, Духи зверя и квестовые звери с персональной шкуркой!",
-        descEN = "True one-of-a-kind exclusives (excluding common trash recolors and multi-color chameleons): 59 unique 3D models with zero recolors + named rares, bosses, Spirit Beasts, and quest beasts with a personal texture!",
+        short = ICON_STAR .. " Уникальные",
+        shortEN = ICON_STAR .. " Unique Looks",
+        label = ICON_STAR .. " Уникальная модель / текстура",
+        labelEN = ICON_STAR .. " Unique Model / Texture",
+        desc = "Штучные эксклюзивы Азерота (без стадного треша и мобов-хамелеонов): 59 уникальных 3D-моделей без перекрасок + именные рарники, боссы, Духи зверя и квестовые звери с персональной шкуркой (всего 244 по всем 61 семействам)!",
+        descEN = "True one-of-a-kind exclusives (excluding common trash recolors and multi-color chameleons): 59 unique 3D models with zero recolors + named rares, bosses, Spirit Beasts, and quest beasts with a personal texture (244 total across all 61 families)!",
     },
     {
         id = "UNIQUE_MODEL",
-        short = ICON_STAR .. " Уникальные 3D-модели",
-        shortEN = ICON_STAR .. " Unique 3D Models Only",
+        short = ICON_STAR .. " Уникальные 3D",
+        shortEN = ICON_STAR .. " Unique 3D Models",
         label = ICON_STAR .. " Только уникальные 3D-модели (без перекрасок!)",
         labelEN = ICON_STAR .. " Unique 3D Models Only (No Recolors in Game!)",
-        desc = "Самые редкие звери Азерота (59 обликов), у которых даже сама 3D-модель существует в единственном экземпляре без других цветовых вариантов!",
-        descEN = "The rarest beasts in Azeroth (59 looks) whose entire 3D mesh exists in only a single variant with no recolors anywhere in the game!",
+        desc = "Самые редкие звери Азерота (59 обликов по всем семействам), у которых даже сама 3D-модель существует в единственном экземпляре без других цветовых вариантов!",
+        descEN = "The rarest beasts in Azeroth (59 looks across all families) whose entire 3D mesh exists in only a single variant with no recolors anywhere in the game!",
     },
     {
         id = "RARE_ONLY",
@@ -494,6 +515,103 @@ local RARITY_BADGES = {
     COMMON = { text = "Обычный",                 textEN = "Common",                     color = { 0.72, 0.72, 0.75 } },
 }
 
+local function FamilyHasRole(fam, roleID)
+    if not fam then return false end
+    for _, r in ipairs(fam.roles or {}) do
+        if r == roleID then return true end
+    end
+    return false
+end
+
+local function BeastMatchesRoleFilter(beast, fam, roleID)
+    if not roleID or roleID == "ALL" then return true end
+    local skillLower = string.lower(fam.familySkill or "")
+
+    if roleID == "BL" then
+        return fam.spec == "FEROCITY" or FamilyHasRole(fam, "BL")
+    elseif roleID == "TENACITY_DEF" then
+        return fam.spec == "TENACITY"
+    elseif roleID == "CUNNING_FREE" then
+        return fam.spec == "CUNNING"
+    elseif roleID == "DISPEL" then
+        return FamilyHasRole(fam, "DISPEL")
+            or string.find(skillLower, "диспел", 1, true) ~= nil
+            or string.find(skillLower, "умиротвор", 1, true) ~= nil
+    elseif roleID == "MORTAL" then
+        return FamilyHasRole(fam, "MORTAL")
+            or string.find(skillLower, "срез хила", 1, true) ~= nil
+            or string.find(skillLower, "срез исцел", 1, true) ~= nil
+    elseif roleID == "TANK" then
+        return string.find(skillLower, "урона", 1, true) ~= nil
+            or string.find(skillLower, "щит", 1, true) ~= nil
+            or string.find(skillLower, "панцир", 1, true) ~= nil
+            or string.find(skillLower, "чешуя", 1, true) ~= nil
+            or string.find(skillLower, "шкура", 1, true) ~= nil
+            or string.find(skillLower, "матрица", 1, true) ~= nil
+    elseif roleID == "SLOW" then
+        return FamilyHasRole(fam, "SLOW")
+            or string.find(skillLower, "замедлен", 1, true) ~= nil
+    elseif roleID == "DODGE" then
+        return string.find(skillLower, "уклонен", 1, true) ~= nil
+    elseif roleID == "HEAL" then
+        return FamilyHasRole(fam, "HEAL") or beast.family == "spiritbeast"
+    elseif roleID == "EXOTIC" then
+        return fam.exotic == true
+    elseif roleID == "TOME" then
+        return (beast.tomes and #beast.tomes > 0) or (fam.tome ~= nil and beast.family ~= "stonehound")
+    elseif roleID == "RARE_ONLY" then
+        local r = beast.rarity
+        return (r == "SPIRIT" or r == "SECRET" or r == "RARE" or r == "BOSS")
+    elseif roleID == "UNIQUE_LOOK" then
+        return beast.isUniqueLook == true
+    elseif roleID == "UNIQUE_MODEL" then
+        return beast.isUniqueModel == true
+    elseif roleID == "QUEST_ONLY" then
+        return beast.questOnly == true
+    end
+
+    return FamilyHasRole(fam, roleID)
+end
+
+local function CountBeastsForRoleFilter(roleID)
+    local count = 0
+    for _, beast in ipairs(addon.Beasts or {}) do
+        local fam = addon.FamilyByID and addon.FamilyByID[beast.family]
+        if fam then
+            local okScope = true
+            if ui.selectedTomeFilter then
+                local hasTome = false
+                for _, tk in ipairs(beast.tomes or {}) do
+                    if tk == ui.selectedTomeFilter then hasTome = true; break end
+                end
+                if not hasTome then okScope = false end
+            end
+            if okScope then
+                if ui.selectedFamily ~= "ALL" then
+                    if beast.family ~= ui.selectedFamily then okScope = false end
+                elseif ui.selectedSpec ~= "ALL" then
+                    if fam.spec ~= ui.selectedSpec then okScope = false end
+                end
+            end
+            if okScope and ui.onlyUncollected and addon:IsBeastCollected(beast) then
+                okScope = false
+            end
+            if okScope and BeastMatchesRoleFilter(beast, fam, roleID) then
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+
+local function GetRoleFilterLabelWithCount(rf)
+    if not rf then return "" end
+    local base = GetRoleFilterLabel(rf)
+    local cnt = CountBeastsForRoleFilter(rf.id)
+    local color = (cnt > 0) and "|cffffd100" or "|cff777777"
+    return string.format("%s %s(%d)|r", base, color, cnt)
+end
+
 -- ============================================================================
 -- ПОСТРОЕНИЕ ГЛАВНОГО ОКНА В СТИЛЕ «КОЛЛЕКЦИИ -> МОДЕЛИ» + БОКОВОЙ ДОК
 -- ============================================================================
@@ -510,11 +628,38 @@ function addon:InitUI()
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:SetScript("OnShow", function()
+        if _G.SpArc and _G.SpArc.IsCombatCameraEnabled and _G.SpArc:IsCombatCameraEnabled() then
+            if _G.IsMouselooking and _G.IsMouselooking() and _G.MouselookStop then
+                pcall(_G.MouselookStop)
+            end
+        end
+        if _G.SpArc and _G.SpArc.UpdateCameraState then
+            pcall(_G.SpArc.UpdateCameraState, _G.SpArc)
+        end
+    end)
+    f:SetScript("OnHide", function()
+        CloseAllDropdowns()
+        if ui.searchBox then
+            ui.searchBox:ClearFocus()
+        end
+        if _G.SpArc and _G.SpArc.UpdateCameraState then
+            pcall(_G.SpArc.UpdateCameraState, _G.SpArc)
+        end
+    end)
     ApplyBackdrop(f, 0.09, 0.08, 0.07, 0.98, 0.42, 0.35, 0.22, 1.0)
     f:Hide()
     ui.mainFrame = f
 
-    tinsert(UISpecialFrames, "BeastCollectorFrame")
+    if type(UISpecialFrames) == "table" then
+        local found = false
+        for _, fn in ipairs(UISpecialFrames) do
+            if fn == "BeastCollectorFrame" then found = true; break end
+        end
+        if not found then
+            tinsert(UISpecialFrames, "BeastCollectorFrame")
+        end
+    end
 
     -- 1. Верхняя шапка окна (как в Моделях)
     local topHeader = CreateFrame("Frame", nil, f, "BackdropTemplate")
@@ -641,6 +786,7 @@ function addon:InitUI()
     searchBox:SetPoint("BOTTOMRIGHT", searchFrame, "BOTTOMRIGHT", -22, 2)
     searchBox:SetFontObject("ChatFontNormal")
     searchBox:SetAutoFocus(false)
+    ui.searchBox = searchBox
 
     local searchPlaceholder = searchFrame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     searchPlaceholder:SetPoint("LEFT", searchFrame, "LEFT", 8, 0)
@@ -713,7 +859,7 @@ function addon:InitUI()
     ui.roleMenuItems = {}
 
     for idx, rf in ipairs(ROLE_FILTERS) do
-        local item = CreateWardrobeButton(roleMenu, 276, 19, GetRoleFilterLabel(rf), false)
+        local item = CreateWardrobeButton(roleMenu, 276, 19, GetRoleFilterLabelWithCount(rf), false)
         item:SetPoint("TOPLEFT", roleMenu, "TOPLEFT", 4, -4 - (idx - 1) * 21)
         item.label:SetJustifyH("LEFT")
         item.roleID = rf.id
@@ -722,7 +868,7 @@ function addon:InitUI()
             self:SetBackdropColor(0.24, 0.19, 0.08, 0.98)
             self:SetBackdropBorderColor(1.0, 0.82, 0.0, 1.0)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(GetRoleFilterLabel(self.rf), 1, 0.82, 0)
+            GameTooltip:SetText(GetRoleFilterLabelWithCount(self.rf), 1, 0.82, 0)
             GameTooltip:AddLine(GetRoleFilterDesc(self.rf), 1, 1, 1, true)
             GameTooltip:Show()
         end)
@@ -739,6 +885,10 @@ function addon:InitUI()
         item:SetScript("OnClick", function()
             ui.viewMode = "BEASTS"
             ui.selectedTomeFilter = nil
+            if rf.id ~= "ALL" and (ui.selectedFamily ~= "ALL" or ui.selectedSpec ~= "ALL") and CountBeastsForRoleFilter(rf.id) == 0 then
+                ui.selectedFamily = "ALL"
+                ui.selectedSpec = "ALL"
+            end
             ui.selectedRole = rf.id
             ui.currentPage = 1
             ui.selectedBeast = nil
@@ -1482,7 +1632,7 @@ function addon:ApplyLocaleToStaticUI()
     if ui.roleMenuItems then
         for _, item in ipairs(ui.roleMenuItems) do
             if item.rf then
-                item:SetText(GetRoleFilterLabel(item.rf))
+                item:SetText(GetRoleFilterLabelWithCount(item.rf))
             end
         end
     end
@@ -1565,6 +1715,9 @@ function addon:RefreshFamilyStrip()
 
     if ui.roleMenuItems then
         for _, item in ipairs(ui.roleMenuItems) do
+            if item.rf then
+                item:SetText(GetRoleFilterLabelWithCount(item.rf))
+            end
             item:SetActiveTab(item.roleID == ui.selectedRole)
         end
     end
@@ -1608,64 +1761,6 @@ function addon:UpdateCardBorder(card)
         card:SetBackdropColor(0.04, 0.04, 0.05, 0.96)
         card:SetBackdropBorderColor(0.24, 0.22, 0.18, 1.0)
     end
-end
-
-local function FamilyHasRole(fam, roleID)
-    if not fam then return false end
-    for _, r in ipairs(fam.roles or {}) do
-        if r == roleID then return true end
-    end
-    return false
-end
-
-local function BeastMatchesRoleFilter(beast, fam, roleID)
-    if not roleID or roleID == "ALL" then return true end
-    local skillLower = string.lower(fam.familySkill or "")
-
-    if roleID == "BL" then
-        return fam.spec == "FEROCITY" or FamilyHasRole(fam, "BL")
-    elseif roleID == "TENACITY_DEF" then
-        return fam.spec == "TENACITY"
-    elseif roleID == "CUNNING_FREE" then
-        return fam.spec == "CUNNING"
-    elseif roleID == "DISPEL" then
-        return FamilyHasRole(fam, "DISPEL")
-            or string.find(skillLower, "диспел", 1, true) ~= nil
-            or string.find(skillLower, "умиротвор", 1, true) ~= nil
-    elseif roleID == "MORTAL" then
-        return FamilyHasRole(fam, "MORTAL")
-            or string.find(skillLower, "срез хила", 1, true) ~= nil
-            or string.find(skillLower, "срез исцел", 1, true) ~= nil
-    elseif roleID == "TANK" then
-        return string.find(skillLower, "урона", 1, true) ~= nil
-            or string.find(skillLower, "щит", 1, true) ~= nil
-            or string.find(skillLower, "панцир", 1, true) ~= nil
-            or string.find(skillLower, "чешуя", 1, true) ~= nil
-            or string.find(skillLower, "шкура", 1, true) ~= nil
-            or string.find(skillLower, "матрица", 1, true) ~= nil
-    elseif roleID == "SLOW" then
-        return FamilyHasRole(fam, "SLOW")
-            or string.find(skillLower, "замедлен", 1, true) ~= nil
-    elseif roleID == "DODGE" then
-        return string.find(skillLower, "уклонен", 1, true) ~= nil
-    elseif roleID == "HEAL" then
-        return FamilyHasRole(fam, "HEAL") or beast.family == "spiritbeast"
-    elseif roleID == "EXOTIC" then
-        return fam.exotic == true
-    elseif roleID == "TOME" then
-        return (beast.tomes and #beast.tomes > 0) or (fam.tome ~= nil and beast.family ~= "stonehound")
-    elseif roleID == "RARE_ONLY" then
-        local r = beast.rarity
-        return (r == "SPIRIT" or r == "SECRET" or r == "RARE" or r == "BOSS")
-    elseif roleID == "UNIQUE_LOOK" then
-        return beast.isUniqueLook == true
-    elseif roleID == "UNIQUE_MODEL" then
-        return beast.isUniqueModel == true
-    elseif roleID == "QUEST_ONLY" then
-        return beast.questOnly == true
-    end
-
-    return FamilyHasRole(fam, roleID)
 end
 
 local function BeastMatchesFilters(beast)
@@ -2023,17 +2118,18 @@ function addon:RefreshUI()
         ui.langBtn:SetText(self:L("LANG_BTN_LABEL"))
     end
 
+    self:RefreshFamilyStrip()
+
     local activeRoleLabel = self:L("FILTER_TRAITS_DEFAULT")
     for _, rf in ipairs(ROLE_FILTERS) do
         if rf.id == ui.selectedRole then
-            activeRoleLabel = GetRoleFilterShort(rf) .. " [v]"
+            local cnt = CountBeastsForRoleFilter(rf.id)
+            activeRoleLabel = string.format("%s (%d) [v]", GetRoleFilterShort(rf), cnt)
             break
         end
     end
     ui.roleDropdownBtn:SetText(activeRoleLabel)
     ui.roleDropdownBtn:SetActiveTab(not isTomesMode and ui.selectedRole ~= "ALL")
-
-    self:RefreshFamilyStrip()
 
     -- Режим вкладки «Фолианты (11)»
     if isTomesMode then
