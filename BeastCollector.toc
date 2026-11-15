@@ -15,7 +15,7 @@
 ## Version: 1.1.1
 ## SavedVariables: BeastCollectorDB
 ## OptionalDeps: TomTom, ElvUI
-## IconTexture: Interface\ICONS\Ability_Hunter_BeastMastery
+## IconTexture: Interface\ICONS\Ability_Hunter_BeastTaming
 ## X-Curse-Project-ID: 1805179
 
 Libs\LibStub\LibStub.lua

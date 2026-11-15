@@ -2420,8 +2420,8 @@ function addon:HookCollectionsJournal()
 end
 
 local MINIMAP_ICONS = {
+    { icon = "Interface\\ICONS\\Ability_Hunter_BeastTaming",  name = "Приручение зверя",               nameEN = "Tame Beast" },
     { icon = "Interface\\ICONS\\Ability_Hunter_BeastMastery", name = "Повелитель зверей",              nameEN = "Beast Mastery" },
-    { icon = "Interface\\ICONS\\Ability_Hunter_BeastTaming",  name = "Приручение зверя (Лапа)",        nameEN = "Tame Beast (Paw)" },
     { icon = "Interface\\ICONS\\Ability_Hunter_BeastCall",    name = "Призыв питомца (Охотничий рог)", nameEN = "Call Pet (Hunter Horn)" },
     { icon = "Interface\\ICONS\\Ability_Tracking",            name = "Выслеживание зверей",            nameEN = "Track Beasts" },
     { icon = "Interface\\ICONS\\INV_Misc_MonsterClaw_04",     name = "Коготь хищника",                 nameEN = "Predator Claw" },
@@ -2456,8 +2456,9 @@ function addon:SetupRoundMinimapButton()
     if type(self.db.minimap.angle) ~= "number" then
         self.db.minimap.angle = 175
     end
-    if type(self.db.minimap.iconIdx) ~= "number" or not MINIMAP_ICONS[self.db.minimap.iconIdx] then
+    if type(self.db.minimap.iconIdx) ~= "number" or not MINIMAP_ICONS[self.db.minimap.iconIdx] or not self.db.minimap.defaultTamingSet then
         self.db.minimap.iconIdx = 1
+        self.db.minimap.defaultTamingSet = true
     end
 
     if not self.roundMinimapBtn then
