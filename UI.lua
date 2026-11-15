@@ -930,8 +930,11 @@ function addon:InitUI()
         ic:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -2, 2)
         ic:SetTexture(iconTexture)
         ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        if ic.SetMask then
-            ic:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+        if btn.CreateMaskTexture and ic.AddMaskTexture then
+            local mask = btn:CreateMaskTexture()
+            mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            mask:SetAllPoints(ic)
+            ic:AddMaskTexture(mask)
         end
         btn.icon = ic
 
@@ -2417,11 +2420,11 @@ function addon:HookCollectionsJournal()
 end
 
 local MINIMAP_ICONS = {
-    { icon = 132164, name = "Приручение зверя (Лапа)",        nameEN = "Tame Beast (Paw)" },
-    { icon = 236165, name = "Дух зверя (Призрачный волк)",    nameEN = "Spirit Beast (Ghost Wolf)" },
-    { icon = 132161, name = "Призыв питомца (Охотничий рог)", nameEN = "Call Pet (Hunter Horn)" },
-    { icon = 132176, name = "Повелитель зверей",              nameEN = "Beast Mastery" },
-    { icon = 132328, name = "Выслеживание зверей",            nameEN = "Track Beasts" },
+    { icon = "Interface\\ICONS\\Ability_Hunter_BeastMastery", name = "Повелитель зверей",              nameEN = "Beast Mastery" },
+    { icon = "Interface\\ICONS\\Ability_Hunter_BeastTaming",  name = "Приручение зверя (Лапа)",        nameEN = "Tame Beast (Paw)" },
+    { icon = "Interface\\ICONS\\Ability_Hunter_BeastCall",    name = "Призыв питомца (Охотничий рог)", nameEN = "Call Pet (Hunter Horn)" },
+    { icon = "Interface\\ICONS\\Ability_Tracking",            name = "Выслеживание зверей",            nameEN = "Track Beasts" },
+    { icon = "Interface\\ICONS\\INV_Misc_MonsterClaw_04",     name = "Коготь хищника",                 nameEN = "Predator Claw" },
 }
 
 local function PositionRoundMinimapButton(btn, angleDeg)
@@ -2481,9 +2484,6 @@ function addon:SetupRoundMinimapButton()
         icon:SetSize(20, 20)
         icon:SetPoint("CENTER", btn, "CENTER", 0, 1)
         icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        if icon.SetMask then
-            icon:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")
-        end
         if btn.CreateMaskTexture and icon.AddMaskTexture then
             local mask = btn:CreateMaskTexture()
             mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
