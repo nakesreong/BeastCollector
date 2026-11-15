@@ -1336,12 +1336,9 @@ function addon:InitUI()
             if bZone ~= "" then
                 GameTooltip:AddLine(addon:L("TT_CARD_ZONE_FMT", bZone), 0.9, 0.9, 0.9)
             end
-            if self.beast.isUniqueModel and self.beast.isUniqueNpc then
-                GameTooltip:AddLine(addon:L("UNIT_TT_UNIQUE_BOTH"), 1.0, 0.55, 1.0, true)
-            elseif self.beast.isUniqueModel then
-                GameTooltip:AddLine(addon:L("UNIT_TT_UNIQUE_MODEL"), 1.0, 0.55, 1.0, true)
-            elseif self.beast.isUniqueNpc then
-                GameTooltip:AddLine(addon:L("UNIT_TT_UNIQUE_SKIN"), 0.85, 0.65, 1.0, true)
+            local exclLine, exclR, exclG, exclB = addon:GetBeastExclusivityLine(self.beast, false)
+            if exclLine then
+                GameTooltip:AddLine(exclLine, exclR or 0.9, exclG or 0.9, exclB or 0.9, true)
             end
             if self.beast.questOnly then
                 GameTooltip:AddLine(addon:L("UNIT_TT_QUEST_ONLY_WARN"), 1.0, 0.4, 0.0, true)
@@ -2013,12 +2010,9 @@ function addon:RefreshSideDock()
         table.insert(lines, self:L("BEAST_ACTIVE_LINE_FMT", self:GetSpecActiveName(spec), self:GetSpecActiveDesc(spec)))
         table.insert(lines, self:L("BEAST_PASSIVE_LINE_FMT", self:GetSpecPassiveName(spec), self:GetSpecPassiveDesc(spec)))
         table.insert(lines, self:L("BEAST_SKILL_LINE_FMT", self:GetFamilySkill(fam)))
-        if beast.isUniqueModel and beast.isUniqueNpc then
-            table.insert(lines, self:L("BEAST_UNIQUE_BOTH_LINE"))
-        elseif beast.isUniqueModel then
-            table.insert(lines, self:L("BEAST_UNIQUE_MODEL_LINE"))
-        elseif beast.isUniqueNpc then
-            table.insert(lines, self:L("BEAST_UNIQUE_SKIN_LINE"))
+        local exclDossierLine = self:GetBeastExclusivityLine(beast, true)
+        if exclDossierLine then
+            table.insert(lines, exclDossierLine)
         end
         if beast.questOnly then
             table.insert(lines, self:L("BEAST_QUEST_ONLY_LINE"))

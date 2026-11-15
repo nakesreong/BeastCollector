@@ -135,6 +135,8 @@ function addon:BuildIndices()
         end
         local isNonCommon = (beast.rarity and beast.rarity ~= "COMMON") or (beast.questOnly == true)
         local isNotChameleon = not beast.npcID or ((npcLookCounts[beast.npcID] or 1) == 1)
+        beast.npcIDCount = (nidCount > 0 and nidCount) or (beast.npcs and #beast.npcs) or 1
+        beast.npcColorCount = (beast.npcID and npcLookCounts[beast.npcID]) or 1
         beast.isUniqueNpc = isNonCommon and isNotChameleon and ((nidCount == 1) or sameNamedNpc)
         beast.isUniqueLook = (beast.isUniqueModel or beast.isUniqueNpc)
         if self.ModelGroupRuNames and beast.modelGroup and self.ModelGroupRuNames[beast.modelGroup] then
@@ -166,6 +168,74 @@ function addon:BuildIndices()
         end
         if beast.displayID then
             self.BeastByDisplayID[beast.displayID] = beast
+        end
+    end
+end
+
+function addon:GetBeastExclusivityLine(beast, isDossier)
+    if not beast then return nil end
+    local isEN = self:IsEnglish()
+    local nidCount = beast.npcIDCount or (beast.npcIDs and #beast.npcIDs) or (beast.npcs and #beast.npcs) or 1
+    local mgCount = beast.modelGroupCount or 1
+    local npcColors = beast.npcColorCount or 1
+
+    if beast.isUniqueModel and beast.isUniqueNpc then
+        if isDossier then
+            return self:L("BEAST_UNIQUE_BOTH_LINE")
+        end
+        return self:L("UNIT_TT_UNIQUE_BOTH"), 1.0, 0.55, 1.0
+    elseif beast.isUniqueModel then
+        if nidCount > 1 then
+            if isDossier then
+                return string.format(isEN
+                    and "   • |cffff66ffExclusivity:|r |cffff99ffUnique 3D Model (no recolors in game • worn by %d NPCs in world)|r"
+                    or "   • |cffff66ffЭксклюзивность:|r |cffff99ffУникальная 3D-модель (нет перекрасок • носит %d мобов в мире)|r", nidCount)
+            end
+            return string.format(isEN
+                and "   |TInterface\\COMMON\\ReputationStar:13:13:0:0:32:32:0:16:0:16|t |cffff66ffUnique 3D Model (no recolors • worn by %d NPCs in world)|r"
+                or "   |TInterface\\COMMON\\ReputationStar:13:13:0:0:32:32:0:16:0:16|t |cffff66ffУникальная 3D-модель (нет перекрасок • мобов в мире: %d)|r", nidCount), 1.0, 0.55, 1.0
+        end
+        if isDossier then
+            return self:L("BEAST_UNIQUE_MODEL_LINE")
+        end
+        return self:L("UNIT_TT_UNIQUE_MODEL"), 1.0, 0.55, 1.0
+    elseif beast.isUniqueNpc then
+        if isDossier then
+            return string.format(isEN
+                and "   • |cffd980ffExclusivity:|r |cffe6b3ffUnique Texture (only on this beast • 1 of %d model colors)|r"
+                or "   • |cffd980ffЭксклюзивность:|r |cffe6b3ffУникальная текстура (только у этого зверя • 1 из %d расцв. модели)|r", mgCount)
+        end
+        return string.format(isEN
+            and "   |TInterface\\COMMON\\ReputationStar:13:13:0:0:32:32:0:16:0:16|t |cffd980ffUnique Texture: only on this beast! (1 of %d model colors)|r"
+            or "   |TInterface\\COMMON\\ReputationStar:13:13:0:0:32:32:0:16:0:16|t |cffd980ffУникальная текстура: только у этого зверя! (1 из %d расцв. модели)|r", mgCount), 0.85, 0.65, 1.0
+    else
+        if nidCount > 1 then
+            if isDossier then
+                return string.format(isEN
+                    and "   • |cffffcc00Color:|r |cffccccccShared (this texture is worn by %d NPCs in the world • %d model colors)|r"
+                    or "   • |cffffcc00Окрас:|r |cffccccccОбщий (эта текстура есть у %d мобов в мире • %d расцв. модели)|r", nidCount, mgCount)
+            end
+            return string.format(isEN
+                and "   |cffffd100Color:|r |cffccccccShared (this texture is worn by %d NPCs in the world • %d model colors)|r"
+                or "   |cffffd100Окрас:|r |cffccccccОбщий (эта текстура есть у %d мобов в мире • %d расцв. модели)|r", nidCount, mgCount), 0.85, 0.85, 0.85
+        elseif npcColors > 1 then
+            if isDossier then
+                return string.format(isEN
+                    and "   • |cffffcc00Color:|r |cffccccccMulti-color NPC (spawns in %d colors • %d model colors total)|r"
+                    or "   • |cffffcc00Окрас:|r |cffccccccВариативный моб (спавнится в %d расцветках • всего %d расцв. модели)|r", npcColors, mgCount)
+            end
+            return string.format(isEN
+                and "   |cffffd100Color:|r |cffccccccMulti-color NPC (spawns in %d colors • %d model colors)|r"
+                or "   |cffffd100Окрас:|r |cffccccccВариативный моб (спавнится в %d расцветках • %d расцв. модели)|r", npcColors, mgCount), 0.85, 0.85, 0.85
+        else
+            if isDossier then
+                return string.format(isEN
+                    and "   • |cffffcc00Color:|r |cff88ccffSingle-NPC common recolor (1 NPC type in world • 1 of %d model colors)|r"
+                    or "   • |cffffcc00Окрас:|r |cff88ccffРедкая перекраска обычного моба (1 вид мобов в мире • 1 из %d расцв. модели)|r", mgCount)
+            end
+            return string.format(isEN
+                and "   |cffffd100Color:|r |cff88ccffSingle-NPC common recolor (1 NPC type in world • 1 of %d model colors)|r"
+                or "   |cffffd100Окрас:|r |cff88ccffРедкая перекраска обычного моба (1 вид мобов в мире • 1 из %d расцв. модели)|r", mgCount), 0.75, 0.90, 1.0
         end
     end
 end
@@ -1388,12 +1458,9 @@ function addon:InitTooltips()
             tooltip:AddLine("   |cffffd100" .. (isEN and "Ability:" or "Умеет:") .. "|r " .. self:GetFamilySkill(fam), 0.9, 0.9, 0.9, true)
         end
 
-        if beast.isUniqueModel and beast.isUniqueNpc then
-            tooltip:AddLine(self:L("UNIT_TT_UNIQUE_BOTH"), 1.0, 0.55, 1.0, true)
-        elseif beast.isUniqueModel then
-            tooltip:AddLine(self:L("UNIT_TT_UNIQUE_MODEL"), 1.0, 0.55, 1.0, true)
-        elseif beast.isUniqueNpc then
-            tooltip:AddLine(self:L("UNIT_TT_UNIQUE_SKIN"), 0.85, 0.65, 1.0, true)
+        local exclLine, exclR, exclG, exclB = self:GetBeastExclusivityLine(beast, false)
+        if exclLine then
+            tooltip:AddLine(exclLine, exclR or 0.9, exclG or 0.9, exclB or 0.9, true)
         end
 
         -- Проверка: почему зверь может не приручаться прямо сейчас (БМ-спек / уровень моба / фолиант)
