@@ -133,11 +133,10 @@ function addon:BuildIndices()
                 end
             end
         end
-        local isNonCommon = (beast.rarity and beast.rarity ~= "COMMON") or (beast.questOnly == true)
         local isNotChameleon = not beast.npcID or ((npcLookCounts[beast.npcID] or 1) == 1)
         beast.npcIDCount = (nidCount > 0 and nidCount) or (beast.npcs and #beast.npcs) or 1
         beast.npcColorCount = (beast.npcID and npcLookCounts[beast.npcID]) or 1
-        beast.isUniqueNpc = isNonCommon and isNotChameleon and ((nidCount == 1) or sameNamedNpc)
+        beast.isUniqueNpc = isNotChameleon and ((nidCount == 1) or sameNamedNpc)
         beast.isUniqueLook = (beast.isUniqueModel or beast.isUniqueNpc)
         if self.ModelGroupRuNames and beast.modelGroup and self.ModelGroupRuNames[beast.modelGroup] then
             beast.ruModelGroup = self.ModelGroupRuNames[beast.modelGroup]

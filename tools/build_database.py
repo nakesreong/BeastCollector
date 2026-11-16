@@ -866,13 +866,19 @@ CURATED_BY_NPC = {
     },
     263617: {
         "name": "Тронутый Бездной морской варан",
-        "subTitle": "Морской варан Бездны (Квестовый сценарий Midnight!)",
+        "subTitle": "Морской варан Бездны (Ритуальная площадка: Лагерь Темного Клина)",
         "rarity": "SECRET",
-        "questOnly": True,
-        "mapID": 2405,
-        "coords": [(48.0, 52.0, "Ритуальная площадка: Лагерь Темного Клина")],
-        "respawn": "Только внутри квестового сценария Лагеря Темного Клина",
-        "howTo": "ВНИМАНИЕ — КВЕСТОВЫЙ ЭКСКЛЮЗИВ! Уникальный морской варан Бездны, который встречается ТОЛЬКО внутри квестового сценария «Ритуальная площадка: Лагерь Темного Клина». Приручи ДО завершения сценария!",
+        "questOnly": False,
+        "mapID": 2395,
+        "coords": [
+            (66.0, 73.8, "Выброшенная на берег ламинария (Washed-Up Kelp)"),
+            (61.5, 77.2, "Выброшенная на берег ламинария (Washed-Up Kelp)"),
+            (47.9, 72.1, "Выброшенная на берег ламинария (Washed-Up Kelp)"),
+            (41.0, 72.4, "Выброшенная на берег ламинария (Washed-Up Kelp)"),
+            (38.1, 63.6, "Выброшенная на берег ламинария (Washed-Up Kelp)"),
+        ],
+        "respawn": "Повторяемый соло-инстанс (ротация раз в 2 недели в Лесах Вечной Песни)",
+        "howTo": "Секретный рарник внутри повторяемой «Ритуальной площадки: Лагерь Темного Клина» (Ritual Site: Daggerspine Point) на побережье Лесов Вечной Песни (инстанс активен по ротации раз в 2 недели).\n\nВнутри сценария беги вдоль пляжа и кликай по кучкам водорослей «Выброшенная на берег ламинария» (Washed-Up Kelp, 1–2 кучки за заход): с шансом вместо обычного треша из водорослей вылезет приручаемый Тронутый Бездной морской варан (с него также падает одноимённый маунт!). Если не прокнул — можно выйти, сбросить инстанс и зайти снова!",
     },
 }
 
@@ -1045,7 +1051,7 @@ CURATED_EN_BY_NPC = {
     30423: ("Disembodied Jormungar", "Ghostly Purple Worm (Storm Peaks Quest Exclusive!)", "Only during its Storm Peaks quest", "WARNING — QUEST-PHASE EXCLUSIVE! Unique translucent purple jormungar worm tameable ONLY during its quest in The Storm Peaks. Tame before completing the quest!"),
     29033: ("Spirit of Atha", "Ghostly White Hydra (Quest 'A Cleansing Song' Exclusive!)", "Summoned with chime during quest 'A Cleansing Song'", "WARNING — QUEST-PHASE EXCLUSIVE! Translucent white hydra at Bittertide Lake (Sholazar Basin). Summoned ONLY during the Oracles quest 'A Cleansing Song'. Tame it before turning in the quest!"),
     39149: ("Sarinexx", "Striped Purple Silithid (Gadgetzan Thunderdrome Quest Exclusive!)", "Only during quest 'Thunderdrome: Sarinexx!'", "WARNING — QUEST-PHASE EXCLUSIVE! Unique striped purple silithid reaver that spawns ONLY once inside the Gadgetzan cage during 'Thunderdrome: Sarinexx!'. Tame it in the arena BEFORE completing the quest!"),
-    263617: ("Void-Touched Snapdragon", "Void-Touched Snapdragon (Midnight Quest Scenario Exclusive!)", "Only inside the Ritual Site: Daggerspine Point scenario", "WARNING — QUEST-PHASE EXCLUSIVE! Unique Void-Touched Snapdragon found ONLY inside the 'Ritual Site: Daggerspine Point' quest scenario. Tame BEFORE finishing the scenario!"),
+    263617: ("Void-Touched Snapdragon", "Void-Touched Snapdragon (Ritual Site: Daggerspine Point)", "Repeatable solo instance (bi-weekly rotation in Eversong Woods)", "Secret rare inside the repeatable 'Ritual Site: Daggerspine Point' solo instance on the coast of Eversong Woods (active on a bi-weekly rotation).\n\nInside the instance, check the beach for piles of 'Washed-Up Kelp' (1–2 piles per run): interacting with the kelp has a chance to spawn the tameable Void-Touched Snapdragon (which also drops the mount of the same name!). If it does not spawn, exit, reset the instance, and try again!"),
 }
 
 
@@ -1326,12 +1332,12 @@ def parse_petopia_gallery(uimap_ru, uimap_en, resolve_zone, creature_ru_name, cr
 
         quest_zone_re = re.compile(
             r"quest phase|quest scenario|quest instance|intro quest phase|recruitment phase|"
-            r"hati quest phase|ritual site: daggerspine point|shrine of the eclipse",
+            r"hati quest phase|shrine of the eclipse",
             re.I,
         )
         quest_only_nids = {
             255847, 252997, 252998, 252994, 95615, 146564, 173855, 206180,
-            30423, 29033, 39149, 263617, 60131, 21470, 18707, 21423,
+            30423, 29033, 39149, 60131, 21470, 18707, 21423,
             17556, 16874, 103563, 138540,
         }
         quest_only = bool(
