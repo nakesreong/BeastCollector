@@ -976,9 +976,9 @@ function addon:CheckPortalRouteProgress()
     local finalRegion = GetMapMacroRegion(finalStep.mapID)
     local finalInstID = GetMapInstanceID(finalStep.mapID)
 
-    -- 1. Если игрок уже в целевой зоне или на том же континенте, что и финальная цель
+    -- 1. Если игрок уже в целевой зоне или на том же континенте/макро-регионе, что и финальная цель
     if playerMapID == finalStep.mapID
-        or (playerRegion == finalRegion and finalRegion ~= "HARANDAR" and finalRegion ~= "VOIDSTORM" and finalRegion ~= "EMERALD_DREAM")
+        or playerRegion == finalRegion
         or (playerInstID and finalInstID and playerInstID == finalInstID and playerRegion == finalRegion)
     then
         if route.currentStep ~= #route.steps then
@@ -1035,11 +1035,9 @@ function addon:BuildMultiHopRoute(targetMapID, targetX, targetY, targetName, tar
     local playerInstID = GetMapInstanceID(playerMapID)
     local targetInstID = GetMapInstanceID(targetMapID)
 
-    -- Если мы уже на одном континенте и ни старт, ни цель не являются изолированной зоной
-    if (playerRegion == targetRegion or (playerInstID and targetInstID and playerInstID == targetInstID and playerRegion == targetRegion))
-        and playerRegion ~= "HARANDAR" and targetRegion ~= "HARANDAR"
-        and playerRegion ~= "VOIDSTORM" and targetRegion ~= "VOIDSTORM"
-        and playerRegion ~= "EMERALD_DREAM" and targetRegion ~= "EMERALD_DREAM"
+    -- Если мы уже в том же макро-регионе (например, внутри Бури Бездны 2405 <-> Зубец убийцы 2444, или на одном континенте)
+    if playerRegion == targetRegion
+        or (playerInstID and targetInstID and playerInstID == targetInstID and playerRegion == targetRegion)
     then
         table.insert(steps, {
             mapID = targetMapID,

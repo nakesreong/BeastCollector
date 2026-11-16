@@ -525,10 +525,10 @@ local function GetPlayerCurrentZoneInfo()
             mapName = info.name
             local cur = info
             local guard = 0
-            while cur and cur.mapType and cur.mapType > 3 and cur.parentMapID and cur.parentMapID > 0 and guard < 5 do
+            while cur and cur.parentMapID and cur.parentMapID > 0 and guard < 5 do
                 guard = guard + 1
                 local parentInfo = C_Map.GetMapInfo(cur.parentMapID)
-                if parentInfo then
+                if parentInfo and parentInfo.mapType and parentInfo.mapType >= 3 then
                     cur = parentInfo
                     zoneMapID = cur.mapID
                     zoneMapName = cur.name
@@ -549,8 +549,16 @@ end
 local function BeastMatchesCurrentZone(beast)
     if not beast then return false end
     local mapID, zoneMapID, zoneName, realZone = GetPlayerCurrentZoneInfo()
-    if mapID and beast.mapID and (beast.mapID == mapID or beast.mapID == zoneMapID) then
-        return true
+    if mapID and beast.mapID then
+        if beast.mapID == mapID or beast.mapID == zoneMapID then
+            return true
+        end
+        if C_Map and C_Map.GetMapInfo then
+            local bInfo = C_Map.GetMapInfo(beast.mapID)
+            if bInfo and bInfo.parentMapID and (bInfo.parentMapID == mapID or bInfo.parentMapID == zoneMapID) then
+                return true
+            end
+        end
     end
     local zLower = zoneName and string.lower(zoneName) or ""
     local rLower = realZone and string.lower(realZone) or ""
