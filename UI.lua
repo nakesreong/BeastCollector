@@ -21,17 +21,20 @@ local GRID_COLS = 6
 local GRID_ROWS = 3
 local PAGE_SIZE = GRID_COLS * GRID_ROWS -- 18 моделей на страницу (как в Гардеробе!)
 
-local ICON_READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:0|t"
-local ICON_STAR  = "|TInterface\\COMMON\\ReputationStar:13:13:0:0:32:32:0:16:0:16|t"
-local ICON_PAW   = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:14:14:0:0|t"
-local ICON_BOOK  = "|TInterface\\ICONS\\INV_Misc_Book_09:14:14:0:0|t"
-local ICON_PIN   = "|TInterface\\ICONS\\Ability_Spy:14:14:0:0|t"
+local ICON_READY  = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:0|t"
+local ICON_STAR   = "|TInterface\\COMMON\\ReputationStar:13:13:0:0:32:32:0:16:0:16|t"
+local ICON_PAW    = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:14:14:0:0|t"
+local ICON_BOOK   = "|TInterface\\ICONS\\INV_Misc_Book_09:14:14:0:0|t"
+local ICON_PIN    = "|TInterface\\ICONS\\Ability_Spy:14:14:0:0|t"
+local ICON_CB_ON  = "|TInterface\\Buttons\\UI-CheckBox-Check:14:14:0:0|t "
+local ICON_CB_OFF = "|TInterface\\Buttons\\UI-CheckBox-Up:14:14:0:0|t "
 
 local ui = {
     viewMode = "BEASTS", -- "BEASTS" или "TOMES"
     selectedSpec = "ALL",
     selectedFamily = "ALL",
     selectedRole = "ALL",
+    selectedCheckFilters = {},
     selectedTomeFilter = nil,
     onlyUncollected = false,
     searchText = "",
@@ -420,6 +423,7 @@ local ROLE_FILTERS = {
     },
     {
         id = "HEAL",
+        dividerAfter = true,
         short = "|T236165:13:13:0:0|t Подхил (Дух зверя)",
         shortEN = "|T236165:13:13:0:0|t Spirit Mend (Heal)",
         label = "|T236165:14:14:0:0|t Духовное исцеление (Подхил)",
@@ -427,44 +431,50 @@ local ROLE_FILTERS = {
         desc = "Уникальная способность Духов зверя: лечит выбранного союзника или самого охотника и позволяет ходить в стелсе.",
         descEN = "Unique Spirit Beast ability: heals a friendly target over 10 sec and allows prowling in stealth.",
     },
+    -- ==================== ЧЕКБОКСЫ УСЛОВИЙ (МУЛЬТИВЫБОР) ====================
     {
-        id = "EXOTIC",
-        short = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:13:13:0:0|t Экзотика (БМ)",
-        shortEN = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:13:13:0:0|t Exotic (BM Only)",
-        label = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:14:14:0:0|t Экзотика (только БМ)",
-        labelEN = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:14:14:0:0|t Exotic Families (BM Only)",
-        desc = "Экзотические семейства, доступные только специализации «Повелитель Зверей».",
-        descEN = "Exotic families tameable exclusively by Beast Mastery Hunters.",
+        id = "CURRENT_ZONE",
+        isCheck = true,
+        short = ICON_PIN .. " В этой зоне",
+        shortEN = ICON_PIN .. " In This Zone",
+        label = ICON_PIN .. " В моей текущей локации",
+        labelEN = ICON_PIN .. " In My Current Zone",
+        desc = "Показать только зверей, которые водятся в твоей текущей локации (комбинируй с «Уникальная модель / текстура», чтобы сразу видеть уникальных зверей этой зоны!).",
+        descEN = "Show only beasts that spawn in your current zone (combine with 'Unique Model / Texture' to see unique beasts in this zone!).",
     },
     {
-        id = "TOME",
-        short = "|TInterface\\ICONS\\INV_Misc_Book_09:13:13:0:0|t С фолиантом",
-        shortEN = "|TInterface\\ICONS\\INV_Misc_Book_09:13:13:0:0|t Requires Tome",
-        label = "|TInterface\\ICONS\\INV_Misc_Book_09:14:14:0:0|t Требуется Фолиант / Предмет",
-        labelEN = "|TInterface\\ICONS\\INV_Misc_Book_09:14:14:0:0|t Requires Taming Tome / Item",
-        desc = "Звери и семейства, требующие изучения особых книг или предметов приручения (Флорафавны, Дикороги, Механизмы, Шерстоперые, Кровавые чудовища, Нежить, Облачные змеи, Малые дракониды, Гаргоны).",
-        descEN = "Beasts and families that require learning special Taming Tomes or items (Florafauns, Direhorns, Mechanicals, Feathermanes, Blood Beasts, Undead, Cloud Serpents, Lesser Dragonkin, Gargons).",
+        id = "TAMEABLE_NOW",
+        isCheck = true,
+        short = ICON_PAW .. " Приручаемые мной",
+        shortEN = ICON_PAW .. " Tameable by Me",
+        label = ICON_PAW .. " Приручаемые мной (спек + книги)",
+        labelEN = ICON_PAW .. " Tameable by Me (Spec & Tomes)",
+        desc = "Учитывает твой текущий спек и изученные книги: скрывает Экзотику, если ты сейчас не в БМ-спеке, а также скрывает зверей, для которых у тебя ещё не изучен нужный фолиант!",
+        descEN = "Checks your current spec and learned tomes: hides Exotic beasts if you are not in Beast Mastery spec, and hides beasts requiring unlearned Taming Tomes!",
     },
     {
         id = "UNIQUE_LOOK",
+        isCheck = true,
         short = ICON_STAR .. " Уникальные",
         shortEN = ICON_STAR .. " Unique Looks",
         label = ICON_STAR .. " Уникальная модель / текстура",
         labelEN = ICON_STAR .. " Unique Model / Texture",
-        desc = "Штучные эксклюзивы Азерота (без стадного треша и мобов-хамелеонов): 59 уникальных 3D-моделей без перекрасок + именные рарники, боссы, Духи зверя и квестовые звери с персональной шкуркой (всего 244 по всем 61 семействам)!",
-        descEN = "True one-of-a-kind exclusives (excluding common trash recolors and multi-color chameleons): 59 unique 3D models with zero recolors + named rares, bosses, Spirit Beasts, and quest beasts with a personal texture (244 total across all 61 families)!",
+        desc = "Штучные эксклюзивы Азерота (без стадного треша и мобов-хамелеонов): 59 уникальных 3D-моделей без перекрасок + именные рарники, боссы, Духи зверя и квестовые звери с персональной шкуркой!",
+        descEN = "True one-of-a-kind exclusives (excluding common trash recolors and multi-color chameleons): 59 unique 3D models with zero recolors + named rares, bosses, Spirit Beasts, and quest beasts with a personal texture!",
     },
     {
         id = "UNIQUE_MODEL",
+        isCheck = true,
         short = ICON_STAR .. " Уникальные 3D",
         shortEN = ICON_STAR .. " Unique 3D Models",
-        label = ICON_STAR .. " Только уникальные 3D-модели (без перекрасок!)",
-        labelEN = ICON_STAR .. " Unique 3D Models Only (No Recolors in Game!)",
+        label = ICON_STAR .. " Только уникальные 3D-модели (без перекрасок)",
+        labelEN = ICON_STAR .. " Unique 3D Models Only (No Recolors)",
         desc = "Самые редкие звери Азерота (59 обликов по всем семействам), у которых даже сама 3D-модель существует в единственном экземпляре без других цветовых вариантов!",
         descEN = "The rarest beasts in Azeroth (59 looks across all families) whose entire 3D mesh exists in only a single variant with no recolors anywhere in the game!",
     },
     {
         id = "RARE_ONLY",
+        isCheck = true,
         short = ICON_STAR .. " Редкие и Секреты",
         shortEN = ICON_STAR .. " Rares & Secrets",
         label = ICON_STAR .. " Только Редкие / Духи / Секретные",
@@ -474,6 +484,7 @@ local ROLE_FILTERS = {
     },
     {
         id = "QUEST_ONLY",
+        isCheck = true,
         short = "|TInterface\\GossipFrame\\AvailableQuestIcon:13:13:0:0|t Эксклюзивы квестов",
         shortEN = "|TInterface\\GossipFrame\\AvailableQuestIcon:13:13:0:0|t Quest Exclusives",
         label = "|TInterface\\GossipFrame\\AvailableQuestIcon:14:14:0:0|t Эксклюзивы квестов (Приручить до сдачи!)",
@@ -481,7 +492,123 @@ local ROLE_FILTERS = {
         desc = "Уникальные модели зверей, которые существуют ТОЛЬКО внутри квестовой фазы или сценария (после сдачи квеста приручить их уже нельзя!).",
         descEN = "Unique beast looks that only exist inside a quest phase or scenario and become unobtainable once the quest is turned in!",
     },
+    {
+        id = "EXOTIC",
+        isCheck = true,
+        short = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:13:13:0:0|t Экзотика (БМ)",
+        shortEN = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:13:13:0:0|t Exotic (BM Only)",
+        label = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:14:14:0:0|t Экзотика (только БМ)",
+        labelEN = "|TInterface\\ICONS\\Ability_Hunter_BeastMastery:14:14:0:0|t Exotic Families (BM Only)",
+        desc = "Экзотические семейства, доступные только специализации «Повелитель Зверей».",
+        descEN = "Exotic families tameable exclusively by Beast Mastery Hunters.",
+    },
+    {
+        id = "TOME",
+        isCheck = true,
+        short = "|TInterface\\ICONS\\INV_Misc_Book_09:13:13:0:0|t С фолиантом",
+        shortEN = "|TInterface\\ICONS\\INV_Misc_Book_09:13:13:0:0|t Requires Tome",
+        label = "|TInterface\\ICONS\\INV_Misc_Book_09:14:14:0:0|t Требуется Фолиант / Предмет",
+        labelEN = "|TInterface\\ICONS\\INV_Misc_Book_09:14:14:0:0|t Requires Taming Tome / Item",
+        desc = "Звери и семейства, требующие изучения особых книг или предметов приручения (Флорафавны, Дикороги, Механизмы, Шерстоперые, Кровавые чудовища, Нежить, Облачные змеи, Малые дракониды, Гаргоны).",
+        descEN = "Beasts and families that require learning special Taming Tomes or items (Florafauns, Direhorns, Mechanicals, Feathermanes, Blood Beasts, Undead, Cloud Serpents, Lesser Dragonkin, Gargons).",
+    },
 }
+
+local function GetPlayerCurrentZoneInfo()
+    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local zoneMapID = mapID
+    local mapName = nil
+    local zoneMapName = nil
+    if mapID and C_Map and C_Map.GetMapInfo then
+        local info = C_Map.GetMapInfo(mapID)
+        if info then
+            mapName = info.name
+            local cur = info
+            local guard = 0
+            while cur and cur.mapType and cur.mapType > 3 and cur.parentMapID and cur.parentMapID > 0 and guard < 5 do
+                guard = guard + 1
+                local parentInfo = C_Map.GetMapInfo(cur.parentMapID)
+                if parentInfo then
+                    cur = parentInfo
+                    zoneMapID = cur.mapID
+                    zoneMapName = cur.name
+                else
+                    break
+                end
+            end
+            if not zoneMapName then
+                zoneMapName = mapName
+            end
+        end
+    end
+    local realZone = _G.GetRealZoneText and GetRealZoneText() or nil
+    if realZone == "" then realZone = nil end
+    return mapID, zoneMapID, zoneMapName or realZone or mapName, realZone
+end
+
+local function BeastMatchesCurrentZone(beast)
+    if not beast then return false end
+    local mapID, zoneMapID, zoneName, realZone = GetPlayerCurrentZoneInfo()
+    if mapID and beast.mapID and (beast.mapID == mapID or beast.mapID == zoneMapID) then
+        return true
+    end
+    local zLower = zoneName and string.lower(zoneName) or ""
+    local rLower = realZone and string.lower(realZone) or ""
+    if zLower == "" and rLower == "" then
+        return false
+    end
+    local function zoneStrMatch(str)
+        if not str or str == "" then return false end
+        local s = string.lower(str)
+        if zLower ~= "" and (s == zLower or string.find(s, zLower, 1, true)) then
+            return true
+        end
+        if rLower ~= "" and (s == rLower or string.find(s, rLower, 1, true)) then
+            return true
+        end
+        return false
+    end
+    if zoneStrMatch(beast.zone) or zoneStrMatch(beast.zoneEN) then
+        return true
+    end
+    if beast.npcs then
+        for _, n in ipairs(beast.npcs) do
+            if zoneStrMatch(n.zone) or zoneStrMatch(n.zoneEN) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function BeastMatchesTameableNow(beast, fam)
+    if not beast or not fam then return false end
+    if fam.exotic and _G.GetSpecialization then
+        local curSpec = GetSpecialization()
+        if curSpec and curSpec ~= 1 then
+            return false
+        end
+    end
+    if beast.tomes and #beast.tomes > 0 then
+        for _, tKey in ipairs(beast.tomes) do
+            if not addon:IsTomeLearned(tKey) then
+                return false
+            end
+        end
+    elseif fam.tome and beast.family ~= "stonehound" then
+        if not addon:IsTomeLearned(fam.tome) then
+            return false
+        end
+    end
+    return true
+end
+
+local function HasAnyCheckFilter()
+    for _, v in pairs(ui.selectedCheckFilters or {}) do
+        if v then return true end
+    end
+    return false
+end
 
 local function GetRoleFilterShort(rf)
     if not rf then return "" end
@@ -490,7 +617,14 @@ end
 
 local function GetRoleFilterLabel(rf)
     if not rf then return "" end
-    return (addon:IsEnglish() and rf.labelEN) or rf.label
+    local base = (addon:IsEnglish() and rf.labelEN) or rf.label
+    if rf.id == "CURRENT_ZONE" then
+        local _, _, zName = GetPlayerCurrentZoneInfo()
+        if zName and zName ~= "" then
+            base = base .. " |cff00ccff[" .. zName .. "]|r"
+        end
+    end
+    return base
 end
 
 local function GetRoleFilterDesc(rf)
@@ -555,6 +689,10 @@ local function BeastMatchesRoleFilter(beast, fam, roleID)
         return string.find(skillLower, "уклонен", 1, true) ~= nil
     elseif roleID == "HEAL" then
         return FamilyHasRole(fam, "HEAL") or beast.family == "spiritbeast"
+    elseif roleID == "CURRENT_ZONE" then
+        return BeastMatchesCurrentZone(beast)
+    elseif roleID == "TAMEABLE_NOW" then
+        return BeastMatchesTameableNow(beast, fam)
     elseif roleID == "EXOTIC" then
         return fam.exotic == true
     elseif roleID == "TOME" then
@@ -573,32 +711,70 @@ local function BeastMatchesRoleFilter(beast, fam, roleID)
     return FamilyHasRole(fam, roleID)
 end
 
-local function CountBeastsForRoleFilter(roleID)
+local function BeastMatchesAllCheckFilters(beast, fam, extraCheckID)
+    for k, isOn in pairs(ui.selectedCheckFilters or {}) do
+        if isOn and not BeastMatchesRoleFilter(beast, fam, k) then
+            return false
+        end
+    end
+    if extraCheckID and not (ui.selectedCheckFilters and ui.selectedCheckFilters[extraCheckID]) then
+        if not BeastMatchesRoleFilter(beast, fam, extraCheckID) then
+            return false
+        end
+    end
+    return true
+end
+
+local function BeastMatchesScope(beast, fam)
+    if not fam then return false end
+    if ui.selectedTomeFilter then
+        local hasTome = false
+        for _, tk in ipairs(beast.tomes or {}) do
+            if tk == ui.selectedTomeFilter then hasTome = true; break end
+        end
+        if not hasTome then return false end
+    end
+    if ui.selectedFamily ~= "ALL" then
+        if beast.family ~= ui.selectedFamily then return false end
+    elseif ui.selectedSpec ~= "ALL" then
+        if fam.spec ~= ui.selectedSpec then return false end
+    end
+    if ui.onlyUncollected and addon:IsBeastCollected(beast) then
+        return false
+    end
+    return true
+end
+
+local function CountBeastsForRoleFilter(roleID, isCheckItem)
     local count = 0
     for _, beast in ipairs(addon.Beasts or {}) do
         local fam = addon.FamilyByID and addon.FamilyByID[beast.family]
-        if fam then
-            local okScope = true
-            if ui.selectedTomeFilter then
-                local hasTome = false
-                for _, tk in ipairs(beast.tomes or {}) do
-                    if tk == ui.selectedTomeFilter then hasTome = true; break end
-                end
-                if not hasTome then okScope = false end
-            end
-            if okScope then
-                if ui.selectedFamily ~= "ALL" then
-                    if beast.family ~= ui.selectedFamily then okScope = false end
-                elseif ui.selectedSpec ~= "ALL" then
-                    if fam.spec ~= ui.selectedSpec then okScope = false end
-                end
-            end
-            if okScope and ui.onlyUncollected and addon:IsBeastCollected(beast) then
-                okScope = false
-            end
-            if okScope and BeastMatchesRoleFilter(beast, fam, roleID) then
+        if BeastMatchesScope(beast, fam) then
+            if roleID == "ALL" then
                 count = count + 1
+            elseif isCheckItem then
+                if BeastMatchesRoleFilter(beast, fam, ui.selectedRole) and BeastMatchesAllCheckFilters(beast, fam, roleID) then
+                    count = count + 1
+                end
+            else
+                if BeastMatchesRoleFilter(beast, fam, roleID) and BeastMatchesAllCheckFilters(beast, fam, nil) then
+                    count = count + 1
+                end
             end
+        end
+    end
+    return count
+end
+
+local function CountBeastsForActiveIntersection()
+    local count = 0
+    for _, beast in ipairs(addon.Beasts or {}) do
+        local fam = addon.FamilyByID and addon.FamilyByID[beast.family]
+        if BeastMatchesScope(beast, fam)
+            and BeastMatchesRoleFilter(beast, fam, ui.selectedRole)
+            and BeastMatchesAllCheckFilters(beast, fam, nil)
+        then
+            count = count + 1
         end
     end
     return count
@@ -607,9 +783,39 @@ end
 local function GetRoleFilterLabelWithCount(rf)
     if not rf then return "" end
     local base = GetRoleFilterLabel(rf)
-    local cnt = CountBeastsForRoleFilter(rf.id)
+    local cnt = CountBeastsForRoleFilter(rf.id, rf.isCheck)
     local color = (cnt > 0) and "|cffffd100" or "|cff777777"
+    if rf.isCheck then
+        local isChecked = ui.selectedCheckFilters and ui.selectedCheckFilters[rf.id]
+        local cbIcon = isChecked and ICON_CB_ON or ICON_CB_OFF
+        local textColor = isChecked and "|cff88ff88" or "|cffffffff"
+        return string.format("%s%s%s|r %s(%d)|r", cbIcon, textColor, base, color, cnt)
+    end
     return string.format("%s %s(%d)|r", base, color, cnt)
+end
+
+local function GetActiveFilterDropdownSummary()
+    local activeShorts = {}
+    local activeFulls = {}
+    for _, rf in ipairs(ROLE_FILTERS) do
+        if not rf.isCheck and rf.id ~= "ALL" and ui.selectedRole == rf.id then
+            table.insert(activeShorts, GetRoleFilterShort(rf))
+            table.insert(activeFulls, GetRoleFilterLabel(rf))
+        elseif rf.isCheck and ui.selectedCheckFilters and ui.selectedCheckFilters[rf.id] then
+            table.insert(activeShorts, GetRoleFilterShort(rf))
+            table.insert(activeFulls, GetRoleFilterLabel(rf))
+        end
+    end
+    if #activeShorts == 0 then
+        local total = CountBeastsForRoleFilter("ALL", false)
+        local defBase = addon:IsEnglish() and "Traits & Filters" or "Трейты и абилки"
+        return string.format("%s (%d) [v]", defBase, total), false, activeFulls
+    end
+    local matched = CountBeastsForActiveIntersection()
+    if #activeShorts == 1 then
+        return string.format("%s (%d) [v]", activeShorts[1], matched), true, activeFulls
+    end
+    return string.format("%s |cff88ff88+%d|r (%d) [v]", activeShorts[1], #activeShorts - 1, matched), true, activeFulls
 end
 
 -- ============================================================================
@@ -848,19 +1054,23 @@ function addon:InitUI()
     roleDropdownBtn:SetPoint("LEFT", filterBar, "LEFT", 0, 0)
     ui.roleDropdownBtn = roleDropdownBtn
 
+    local menuW = 316
+    local dividerExtraH = 22
     local roleMenu = CreateFrame("Frame", nil, roleDropdownBtn, "BackdropTemplate")
-    roleMenu:SetSize(284, #ROLE_FILTERS * 21 + 8)
+    roleMenu:SetSize(menuW, #ROLE_FILTERS * 20 + dividerExtraH + 10)
     roleMenu:SetPoint("TOPLEFT", roleDropdownBtn, "BOTTOMLEFT", 0, -2)
     roleMenu:SetFrameStrata("FULLSCREEN_DIALOG")
     roleMenu:SetClampedToScreen(true)
     ApplyBackdrop(roleMenu, 0.05, 0.05, 0.06, 0.99, 0.85, 0.68, 0.18, 1.0)
+    roleMenu:EnableMouse(true)
     roleMenu:Hide()
     ui.roleMenu = roleMenu
     ui.roleMenuItems = {}
 
+    local yOffset = -4
     for idx, rf in ipairs(ROLE_FILTERS) do
-        local item = CreateWardrobeButton(roleMenu, 276, 19, GetRoleFilterLabelWithCount(rf), false)
-        item:SetPoint("TOPLEFT", roleMenu, "TOPLEFT", 4, -4 - (idx - 1) * 21)
+        local item = CreateWardrobeButton(roleMenu, menuW - 8, 19, GetRoleFilterLabelWithCount(rf), false)
+        item:SetPoint("TOPLEFT", roleMenu, "TOPLEFT", 4, yOffset)
         item.label:SetJustifyH("LEFT")
         item.roleID = rf.id
         item.rf = rf
@@ -870,6 +1080,12 @@ function addon:InitUI()
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(GetRoleFilterLabelWithCount(self.rf), 1, 0.82, 0)
             GameTooltip:AddLine(GetRoleFilterDesc(self.rf), 1, 1, 1, true)
+            if self.rf.isCheck then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine(addon:IsEnglish()
+                    and "|cff88ff88Multi-select checkbox:|r Click to toggle and combine with other filters!"
+                    or "|cff88ff88Чекбокс мультивыбора:|r Нажми, чтобы включить/выключить и скомбинировать с другими фильтрами!", 0.6, 1.0, 0.7, true)
+            end
             GameTooltip:Show()
         end)
         item:SetScript("OnLeave", function(self)
@@ -882,27 +1098,116 @@ function addon:InitUI()
             end
             GameTooltip:Hide()
         end)
-        item:SetScript("OnClick", function()
+        item:SetScript("OnClick", function(self)
             ui.viewMode = "BEASTS"
             ui.selectedTomeFilter = nil
-            if rf.id ~= "ALL" and (ui.selectedFamily ~= "ALL" or ui.selectedSpec ~= "ALL") and CountBeastsForRoleFilter(rf.id) == 0 then
-                ui.selectedFamily = "ALL"
-                ui.selectedSpec = "ALL"
+            if rf.id == "ALL" then
+                ui.selectedRole = "ALL"
+                wipe(ui.selectedCheckFilters)
+                ui.currentPage = 1
+                ui.selectedBeast = nil
+                CloseAllDropdowns()
+                addon:RefreshUI()
+                return
+            elseif rf.isCheck then
+                if ui.selectedCheckFilters[rf.id] then
+                    ui.selectedCheckFilters[rf.id] = nil
+                else
+                    ui.selectedCheckFilters[rf.id] = true
+                end
+                ui.currentPage = 1
+                ui.selectedBeast = nil
+                addon:RefreshUI()
+                if GameTooltip:IsOwned(self) then
+                    GameTooltip:SetText(GetRoleFilterLabelWithCount(self.rf), 1, 0.82, 0)
+                    GameTooltip:AddLine(GetRoleFilterDesc(self.rf), 1, 1, 1, true)
+                    GameTooltip:AddLine(" ")
+                    GameTooltip:AddLine(addon:IsEnglish()
+                        and "|cff88ff88Multi-select checkbox:|r Click to toggle and combine with other filters!"
+                        or "|cff88ff88Чекбокс мультивыбора:|r Нажми, чтобы включить/выключить и скомбинировать с другими фильтрами!", 0.6, 1.0, 0.7, true)
+                    GameTooltip:Show()
+                end
+                return
+            else
+                if ui.selectedRole == rf.id then
+                    ui.selectedRole = "ALL"
+                else
+                    if (ui.selectedFamily ~= "ALL" or ui.selectedSpec ~= "ALL") and CountBeastsForRoleFilter(rf.id, false) == 0 then
+                        ui.selectedFamily = "ALL"
+                        ui.selectedSpec = "ALL"
+                    end
+                    ui.selectedRole = rf.id
+                end
+                ui.currentPage = 1
+                ui.selectedBeast = nil
+                addon:RefreshUI()
+                if GameTooltip:IsOwned(self) then
+                    GameTooltip:SetText(GetRoleFilterLabelWithCount(self.rf), 1, 0.82, 0)
+                    GameTooltip:AddLine(GetRoleFilterDesc(self.rf), 1, 1, 1, true)
+                    GameTooltip:Show()
+                end
             end
-            ui.selectedRole = rf.id
-            ui.currentPage = 1
-            ui.selectedBeast = nil
-            CloseAllDropdowns()
-            addon:RefreshUI()
         end)
         ui.roleMenuItems[idx] = item
+        yOffset = yOffset - 20
+
+        if rf.dividerAfter then
+            local divLine = roleMenu:CreateTexture(nil, "ARTWORK")
+            divLine:SetPoint("TOPLEFT", roleMenu, "TOPLEFT", 8, yOffset - 3)
+            divLine:SetPoint("TOPRIGHT", roleMenu, "TOPRIGHT", -8, yOffset - 3)
+            divLine:SetHeight(1)
+            divLine:SetColorTexture(0.88, 0.70, 0.20, 0.65)
+
+            local divLabel = roleMenu:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            divLabel:SetPoint("TOPLEFT", roleMenu, "TOPLEFT", 10, yOffset - 6)
+            divLabel:SetText(addon:IsEnglish()
+                and "|cffffd100Condition Filters (Multi-Select Checkboxes):|r"
+                or "|cffffd100Фильтры условий (можно выбрать несколько):|r")
+            ui.roleMenuDividerLabel = divLabel
+            yOffset = yOffset - dividerExtraH
+        end
     end
+
+    roleDropdownBtn:SetScript("OnEnter", function(self)
+        self:SetBackdropColor(0.24, 0.19, 0.08, 0.98)
+        self:SetBackdropBorderColor(1.0, 0.82, 0.0, 1.0)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        local _, hasActive, activeFulls = GetActiveFilterDropdownSummary()
+        local isEN = addon:IsEnglish()
+        GameTooltip:SetText(isEN and "Combat Traits & Multi-Select Filters" or "Боевые умения и фильтры условий", 1, 0.85, 0.2)
+        if hasActive and #activeFulls > 0 then
+            GameTooltip:AddLine(isEN and "Active filters (intersection):" or "Активные фильтры (пересечение):", 0.85, 0.85, 0.85)
+            for _, fl in ipairs(activeFulls) do
+                GameTooltip:AddLine("  • " .. fl, 0.5, 1.0, 0.6)
+            end
+        else
+            GameTooltip:AddLine(isEN
+                and "Choose a combat ability at the top and/or check multiple condition filters below the divider."
+                or "Выбери боевую абилку сверху и/или отметь сразу несколько чекбоксов условий ниже разделителя.", 0.9, 0.9, 0.9, true)
+        end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(isEN
+            and "|cffffd100LMB:|r Open / Close Filter Menu  |  |cffffd100RMB:|r Reset All Filters"
+            or "|cffffd100ЛКМ:|r Открыть / закрыть меню  |  |cffffd100ПКМ:|r Сбросить все фильтры", 0.7, 0.9, 1.0)
+        GameTooltip:Show()
+    end)
+    roleDropdownBtn:SetScript("OnLeave", function(self)
+        if self.isActiveTab then
+            self:SetBackdropColor(0.22, 0.17, 0.06, 0.98)
+            self:SetBackdropBorderColor(1.0, 0.82, 0.0, 1.0)
+        else
+            self:SetBackdropColor(unpack(self.defaultBg))
+            self:SetBackdropBorderColor(unpack(self.defaultBorder))
+        end
+        GameTooltip:Hide()
+    end)
 
     roleDropdownBtn:SetScript("OnClick", function(_, button)
         if button == "RightButton" then
             ui.viewMode = "BEASTS"
             ui.selectedTomeFilter = nil
             ui.selectedRole = "ALL"
+            wipe(ui.selectedCheckFilters)
             ui.currentPage = 1
             ui.selectedBeast = nil
             CloseAllDropdowns()
@@ -911,6 +1216,7 @@ function addon:InitUI()
             CloseAllDropdowns()
         else
             CloseAllDropdowns()
+            addon:RefreshFamilyStrip()
             roleMenu:Show()
         end
     end)
@@ -1362,6 +1668,7 @@ function addon:InitUI()
                     ui.selectedFamily = "ALL"
                     ui.selectedSpec = "ALL"
                     ui.selectedRole = "ALL"
+                    wipe(ui.selectedCheckFilters)
                     ui.currentPage = 1
                     ui.selectedBeast = nil
                     addon:RefreshUI()
@@ -1565,6 +1872,7 @@ function addon:InitUI()
             ui.selectedFamily = "ALL"
             ui.selectedSpec = "ALL"
             ui.selectedRole = "ALL"
+            wipe(ui.selectedCheckFilters)
             ui.currentPage = 1
             ui.selectedBeast = nil
             addon:RefreshUI()
@@ -1713,12 +2021,23 @@ function addon:RefreshFamilyStrip()
         end
     end
 
+    if ui.roleMenuDividerLabel then
+        ui.roleMenuDividerLabel:SetText(self:IsEnglish()
+            and "|cffffd100Condition Filters (Multi-Select Checkboxes):|r"
+            or "|cffffd100Фильтры условий (можно выбрать несколько):|r")
+    end
     if ui.roleMenuItems then
         for _, item in ipairs(ui.roleMenuItems) do
             if item.rf then
                 item:SetText(GetRoleFilterLabelWithCount(item.rf))
+                if item.rf.isCheck then
+                    item:SetActiveTab(ui.selectedCheckFilters and ui.selectedCheckFilters[item.roleID] == true)
+                elseif item.roleID == "ALL" then
+                    item:SetActiveTab(ui.selectedRole == "ALL" and not HasAnyCheckFilter())
+                else
+                    item:SetActiveTab(item.roleID == ui.selectedRole)
+                end
             end
-            item:SetActiveTab(item.roleID == ui.selectedRole)
         end
     end
 end
@@ -1798,6 +2117,10 @@ local function BeastMatchesFilters(beast)
         if not BeastMatchesRoleFilter(beast, fam, ui.selectedRole) then
             return false
         end
+    end
+
+    if not BeastMatchesAllCheckFilters(beast, fam, nil) then
+        return false
     end
 
     if ui.searchText ~= "" then
@@ -2117,16 +2440,9 @@ function addon:RefreshUI()
 
     self:RefreshFamilyStrip()
 
-    local activeRoleLabel = self:L("FILTER_TRAITS_DEFAULT")
-    for _, rf in ipairs(ROLE_FILTERS) do
-        if rf.id == ui.selectedRole then
-            local cnt = CountBeastsForRoleFilter(rf.id)
-            activeRoleLabel = string.format("%s (%d) [v]", GetRoleFilterShort(rf), cnt)
-            break
-        end
-    end
+    local activeRoleLabel, hasActiveFilters = GetActiveFilterDropdownSummary()
     ui.roleDropdownBtn:SetText(activeRoleLabel)
-    ui.roleDropdownBtn:SetActiveTab(not isTomesMode and ui.selectedRole ~= "ALL")
+    ui.roleDropdownBtn:SetActiveTab(not isTomesMode and hasActiveFilters)
 
     -- Режим вкладки «Фолианты (11)»
     if isTomesMode then
@@ -2231,12 +2547,14 @@ function addon:RefreshUI()
     end
 
     -- Если при вводе поискового запроса в выбранном семействе/спеке ничего не нашлось — ищем сразу по всем 61 семейству!
-    if #ui.filteredBeasts == 0 and ui.searchText ~= "" and (ui.selectedFamily ~= "ALL" or ui.selectedSpec ~= "ALL" or ui.selectedRole ~= "ALL" or ui.selectedTomeFilter ~= nil) then
+    if #ui.filteredBeasts == 0 and ui.searchText ~= "" and (ui.selectedFamily ~= "ALL" or ui.selectedSpec ~= "ALL" or ui.selectedRole ~= "ALL" or HasAnyCheckFilter() or ui.selectedTomeFilter ~= nil) then
         ui.selectedFamily = "ALL"
         ui.selectedSpec = "ALL"
         ui.selectedRole = "ALL"
+        wipe(ui.selectedCheckFilters)
         ui.selectedTomeFilter = nil
-        ui.roleDropdownBtn:SetText(self:L("FILTER_TRAITS_DEFAULT"))
+        local sumLabel = GetActiveFilterDropdownSummary()
+        ui.roleDropdownBtn:SetText(sumLabel)
         ui.roleDropdownBtn:SetActiveTab(false)
         ui.winTitle:SetText("|cffffd100" .. self:L("TITLE_ALL_FAMILIES") .. "|r")
         ui.portraitIcon:SetTexture("Interface\\ICONS\\Ability_Hunter_BeastMastery")
@@ -2248,11 +2566,12 @@ function addon:RefreshUI()
         end
     end
 
-    -- Если выбрано конкретное семейство/спек, с которым несовместим старый фильтр трейта — мягко сбрасываем фильтр трейта
-    if #ui.filteredBeasts == 0 and ui.selectedRole ~= "ALL" and ui.searchText == "" and not ui.onlyUncollected then
+    -- Если выбрано конкретное семейство/спек, с которым несовместим старый фильтр боевой абилки (без чекбоксов) — мягко сбрасываем абилку
+    if #ui.filteredBeasts == 0 and ui.selectedRole ~= "ALL" and not HasAnyCheckFilter() and ui.searchText == "" and not ui.onlyUncollected then
         ui.selectedRole = "ALL"
-        ui.roleDropdownBtn:SetText(self:L("FILTER_TRAITS_DEFAULT"))
-        ui.roleDropdownBtn:SetActiveTab(false)
+        local sumLabel, hasAct = GetActiveFilterDropdownSummary()
+        ui.roleDropdownBtn:SetText(sumLabel)
+        ui.roleDropdownBtn:SetActiveTab(hasAct)
         self:RefreshFamilyStrip()
         for _, beast in ipairs(self.Beasts or {}) do
             if BeastMatchesFilters(beast) then
@@ -2346,6 +2665,7 @@ function addon:OpenBeastInUI(beast)
     local fam = self.FamilyByID and self.FamilyByID[beast.family]
     ui.selectedSpec = (fam and fam.spec) or "ALL"
     ui.selectedRole = "ALL"
+    wipe(ui.selectedCheckFilters)
     ui.selectedTomeFilter = nil
     ui.onlyUncollected = false
     ui.searchText = ""
