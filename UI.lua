@@ -514,7 +514,106 @@ local ROLE_FILTERS = {
     },
 }
 
+local INSTANCE_RU_TO_EN = {
+    ["пещеры маисары"] = "maisara caverns",
+    ["атал'аман"] = "atal'aman",
+    ["алтарь клыков"] = "altar of fangs",
+    ["гнездовье"] = "the rookery",
+    ["каменный свод"] = "the stonevault",
+    ["город нитей"] = "city of threads",
+    ["ара-кара, город отголосков"] = "ara-kara",
+    ["сияющий рассвет"] = "the dawnbreaker",
+    ["приорат священного пламени"] = "priory of the sacred flame",
+    ["расселина темного пламени"] = "darkflame cleft",
+    ["искроварня"] = "cinderbrew meadery",
+    ["чертоги доблести"] = "halls of valor",
+    ["осада оргриммара"] = "siege of orgrimmar",
+    ["престол гроз"] = "throne of thunder",
+    ["подгнилье"] = "the underrot",
+    ["мертвые копи"] = "the deadmines",
+    ["пещеры стенаний"] = "wailing caverns",
+    ["непроглядная пучина"] = "blackfathom deeps",
+    ["мародон"] = "maraudon",
+    ["глубины черной горы"] = "blackrock depths",
+    ["пик черной горы"] = "blackrock spire",
+    ["логово крыла тьмы"] = "blackwing lair",
+    ["руины ан'киража"] = "ruins of ahn'qiraj",
+    ["ан'кираж"] = "ahn'qiraj",
+    ["зул'гуруб"] = "zul'gurub",
+    ["ульдир"] = "uldir",
+    ["литейная клана черной горы"] = "blackrock foundry",
+    ["железные доки"] = "iron docks",
+    ["вечное цветение"] = "the everbloom",
+    ["некрополь призрачной луны"] = "shadowmoon burial grounds",
+    ["крепость бурь"] = "tempest keep",
+    ["аркатрац"] = "the arcatraz",
+    ["ботаника"] = "the botanica",
+    ["нижетопь"] = "the underbog",
+    ["узилище"] = "the slave pens",
+    ["паровое подземелье"] = "the steamvault",
+    ["гробницы маны"] = "mana-tombs",
+    ["аукенайские гробницы"] = "auchenai crypts",
+    ["сетеккские залы"] = "sethekk halls",
+    ["темный лабиринт"] = "shadow labyrinth",
+    ["змеиное святилище"] = "serpentshrine cavern",
+    ["черный храм"] = "black temple",
+    ["плато солнечного колодца"] = "sunwell plateau",
+    ["ульдуар"] = "ulduar",
+    ["испытание крестоносца"] = "trial of the crusader",
+    ["чертоги молний"] = "halls of lightning",
+    ["чертоги камня"] = "halls of stone",
+    ["крепость утгард"] = "utgarde keep",
+    ["вершина утгард"] = "utgarde pinnacle",
+    ["драк'тарон"] = "drak'tharon keep",
+    ["гундрак"] = "gundrak",
+    ["азжол-неруб"] = "azjol-nerub",
+    ["ан'кахет: старое королевство"] = "ahn'kahet",
+    ["огненные просторы"] = "firelands",
+    ["сумеречный бастион"] = "the bastion of twilight",
+    ["твердыня крыла тьмы"] = "blackwing descent",
+    ["подземелья могу'шан"] = "mogu'shan vaults",
+    ["терраса вечной весны"] = "terrace of endless spring",
+    ["сердце страха"] = "heart of fear",
+    ["изумрудный кошмар"] = "the emerald nightmare",
+    ["престол триумвирата"] = "the seat of the triumvirate",
+    ["тол дагор"] = "tol dagor",
+    ["гавань вольных ветров"] = "freehold",
+    ["атла'дазар"] = "atal'dazar",
+    ["усыпальница королей"] = "kings' rest",
+    ["святилище штормов"] = "shrine of the storm",
+    ["усадьба уэйкрестов"] = "waycrest manor",
+    ["храм сетралисс"] = "temple of sethraliss",
+    ["чертоги покаяния"] = "halls of atonement",
+    ["смертельная тризна"] = "the necrotic wake",
+    ["чумные каскады"] = "plaguefall",
+    ["туманы тирна скитта"] = "mists of tirna scithe",
+    ["кровавые катакомбы"] = "sanguine depths",
+    ["шпили перерождения"] = "spires of ascension",
+    ["та сторона"] = "de other side",
+    ["тазавеш, скрытый рынок"] = "tazavesh",
+    ["рубиновые омуты жизни"] = "ruby life pools",
+    ["наступление клана нокхуд"] = "the nokhud offensive",
+    ["лазурное хранилище"] = "the azure vault",
+    ["академия алгет'ар"] = "algeth'ar academy",
+    ["нелтарус"] = "neltharus",
+    ["лощина бурошкуров"] = "brackenhide hollow",
+    ["чертоги насыщения"] = "halls of infusion",
+    ["ульдаман: наследие тира"] = "uldaman",
+}
+
 local function GetPlayerCurrentZoneInfo()
+    local inInst, instType = false, nil
+    if _G.IsInInstance then
+        inInst, instType = IsInInstance()
+    end
+    local instName = nil
+    if inInst and _G.GetInstanceInfo then
+        local name = GetInstanceInfo()
+        if name and name ~= "" then
+            instName = name
+        end
+    end
+
     local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     local zoneMapID = mapID
     local mapName = nil
@@ -525,10 +624,11 @@ local function GetPlayerCurrentZoneInfo()
             mapName = info.name
             local cur = info
             local guard = 0
+            local minType = inInst and 4 or 3
             while cur and cur.parentMapID and cur.parentMapID > 0 and guard < 5 do
                 guard = guard + 1
                 local parentInfo = C_Map.GetMapInfo(cur.parentMapID)
-                if parentInfo and parentInfo.mapType and parentInfo.mapType >= 3 then
+                if parentInfo and parentInfo.mapType and parentInfo.mapType >= minType then
                     cur = parentInfo
                     zoneMapID = cur.mapID
                     zoneMapName = cur.name
@@ -543,17 +643,18 @@ local function GetPlayerCurrentZoneInfo()
     end
     local realZone = _G.GetRealZoneText and GetRealZoneText() or nil
     if realZone == "" then realZone = nil end
-    return mapID, zoneMapID, zoneMapName or realZone or mapName, realZone
+    local displayZone = (inInst and instName) or zoneMapName or realZone or mapName
+    return mapID, zoneMapID, displayZone, realZone, inInst, instType, instName
 end
 
 local function BeastMatchesCurrentZone(beast)
     if not beast then return false end
-    local mapID, zoneMapID, zoneName, realZone = GetPlayerCurrentZoneInfo()
+    local mapID, zoneMapID, zoneName, realZone, inInst, instType, instName = GetPlayerCurrentZoneInfo()
     if mapID and beast.mapID then
         if beast.mapID == mapID or beast.mapID == zoneMapID then
             return true
         end
-        if C_Map and C_Map.GetMapInfo then
+        if not inInst and C_Map and C_Map.GetMapInfo then
             local bInfo = C_Map.GetMapInfo(beast.mapID)
             if bInfo and bInfo.parentMapID and (bInfo.parentMapID == mapID or bInfo.parentMapID == zoneMapID) then
                 return true
@@ -562,26 +663,45 @@ local function BeastMatchesCurrentZone(beast)
     end
     local zLower = zoneName and string.lower(zoneName) or ""
     local rLower = realZone and string.lower(realZone) or ""
-    if zLower == "" and rLower == "" then
+    local iLower = instName and string.lower(instName) or ""
+    local enAlias = (iLower ~= "" and INSTANCE_RU_TO_EN[iLower])
+        or (zLower ~= "" and INSTANCE_RU_TO_EN[zLower])
+        or (rLower ~= "" and INSTANCE_RU_TO_EN[rLower])
+        or nil
+    local isDelve = inInst and (instType == "scenario")
+    if zLower == "" and rLower == "" and iLower == "" then
         return false
     end
-    local function zoneStrMatch(str)
+    local function zoneStrMatch(str, allowGeneralZone)
         if not str or str == "" then return false end
         local s = string.lower(str)
-        if zLower ~= "" and (s == zLower or string.find(s, zLower, 1, true)) then
+        if iLower ~= "" and (s == iLower or string.find(s, iLower, 1, true)) then
             return true
         end
-        if rLower ~= "" and (s == rLower or string.find(s, rLower, 1, true)) then
+        if enAlias and (s == enAlias or string.find(s, enAlias, 1, true)) then
             return true
+        end
+        if isDelve and (string.find(s, "delve", 1, true) or string.find(s, "вылазк", 1, true)) then
+            return true
+        end
+        if not inInst or allowGeneralZone then
+            if zLower ~= "" and (s == zLower or string.find(s, zLower, 1, true)) then
+                return true
+            end
+            if rLower ~= "" and (s == rLower or string.find(s, rLower, 1, true)) then
+                return true
+            end
         end
         return false
     end
-    if zoneStrMatch(beast.zone) or zoneStrMatch(beast.zoneEN) then
+    if not inInst and (zoneStrMatch(beast.zone, true) or zoneStrMatch(beast.zoneEN, true)) then
+        return true
+    elseif inInst and beast.mapID == nil and (zoneStrMatch(beast.zone, false) or zoneStrMatch(beast.zoneEN, false)) then
         return true
     end
     if beast.npcs then
         for _, n in ipairs(beast.npcs) do
-            if zoneStrMatch(n.zone) or zoneStrMatch(n.zoneEN) then
+            if zoneStrMatch(n.zone, not inInst) or zoneStrMatch(n.zoneEN, not inInst) then
                 return true
             end
         end

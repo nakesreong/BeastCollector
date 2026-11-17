@@ -78,6 +78,13 @@ function addon:BuildIndices()
     wipe(self.BeastByDisplayID)
     wipe(self.TomeByDropNpcID)
     wipe(self.TomeByEncounterID)
+    self.BeastByNpcName = self.BeastByNpcName or {}
+    wipe(self.BeastByNpcName)
+    self.UntameableLookalikes = {
+        ["некракс"] = "birdofprey_gianteagle2_undead_green",
+        ["nekraxx"] = "birdofprey_gianteagle2_undead_green",
+        ["necrax"]  = "birdofprey_gianteagle2_undead_green",
+    }
 
     if self.TamingTomes then
         for tKey, tome in pairs(self.TamingTomes) do
@@ -167,6 +174,25 @@ function addon:BuildIndices()
         end
         if beast.displayID then
             self.BeastByDisplayID[beast.displayID] = beast
+        end
+        local function addNameKey(rawName)
+            if not rawName or rawName == "" then return end
+            local low = string.lower(rawName)
+            if not self.BeastByNpcName[low] then
+                self.BeastByNpcName[low] = beast
+            end
+            local stripped = strtrim(string.gsub(low, "%s*%b()", ""))
+            if stripped ~= "" and not self.BeastByNpcName[stripped] then
+                self.BeastByNpcName[stripped] = beast
+            end
+        end
+        addNameKey(beast.name)
+        addNameKey(beast.nameEN)
+        if beast.npcs then
+            for _, n in ipairs(beast.npcs) do
+                addNameKey(n.name)
+                addNameKey(n.nameEN)
+            end
         end
     end
 end
@@ -1402,16 +1428,29 @@ function addon:InitTooltips()
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tooltip, data)
         if tooltip ~= GameTooltip then return end
         if not self.db or not self.db.settings or not self.db.settings.showUnitTooltips then return end
-        if not data or not SafeNotSecret(data.guid) or type(data.guid) ~= "string" then return end
 
-        local unitType, _, _, _, _, npcIDStr = strsplit("-", data.guid)
-        if unitType ~= "Creature" and unitType ~= "Vehicle" and unitType ~= "Vignette" then return end
-        local npcID = tonumber(npcIDStr)
-        if not npcID then return end
+        local npcID = nil
+        if data and SafeNotSecret(data.guid) and type(data.guid) == "string" then
+            local unitType, _, _, _, _, npcIDStr = strsplit("-", data.guid)
+            if unitType ~= "Creature" and unitType ~= "Vehicle" and unitType ~= "Vignette" then return end
+            npcID = tonumber(npcIDStr)
+        end
+
+        local uName = nil
+        local rawMouseName = UnitName("mouseover")
+        if SafeNotSecret(rawMouseName) and type(rawMouseName) == "string" and rawMouseName ~= "" then
+            uName = rawMouseName
+        elseif _G.GameTooltipTextLeft1 then
+            local t1 = _G.GameTooltipTextLeft1:GetText()
+            if SafeNotSecret(t1) and type(t1) == "string" and t1 ~= "" then
+                uName = t1
+            end
+        end
+        local uNameLow = uName and string.lower(uName) or nil
 
         -- Если этот NPC (например, Зандаларский диномант 69795 или Охотник Петрус 167501) дропает фолиант охотника:
         local isEN = self:IsEnglish()
-        local dropTomeKey = self.TomeByDropNpcID and self.TomeByDropNpcID[npcID]
+        local dropTomeKey = npcID and self.TomeByDropNpcID and self.TomeByDropNpcID[npcID]
         if dropTomeKey and self.TamingTomes and self.TamingTomes[dropTomeKey] then
             local isLearned, tDef = self:IsTomeLearned(dropTomeKey)
             local tries, luckPct = self:GetTomeAttempts(dropTomeKey)
@@ -1434,7 +1473,21 @@ function addon:InitTooltips()
             end
         end
 
-        local beast = self.BeastByNpcID[npcID]
+        -- Проверка на неприручаемых инстовых двойников (например, Некракс в Пещерах Маисары -> Rotting Vilefeaster в Зул'Амане)
+        if uNameLow and self.UntameableLookalikes and self.UntameableLookalikes[uNameLow] then
+            local twinID = self.UntameableLookalikes[uNameLow]
+            local twinBeast = self.BeastByID and self.BeastByID[twinID]
+            if twinBeast then
+                tooltip:AddLine(" ")
+                tooltip:AddLine("|TInterface\\ICONS\\Ability_Hunter_BeastMastery:14:14:0:0|t |cff00ff96BeastCollector:|r |cffff5555" .. (isEN and "This dungeon boss cannot be tamed directly!" or "Сам этот босс в инсте НЕ приручается!") .. "|r")
+                tooltip:AddLine("   |cff88ff88" .. (isEN
+                    and string.format("Tameable twin with the exact same 3D model: %s (%s)!", self:GetBeastName(twinBeast), self:GetBeastZone(twinBeast))
+                    or string.format("Но его точную 3D-модель можно приручить в мире: %s (%s, 32.2, 33.4)!", self:GetBeastName(twinBeast), self:GetBeastZone(twinBeast))) .. "|r", 0.6, 1.0, 0.7, true)
+                return
+            end
+        end
+
+        local beast = (npcID and self.BeastByNpcID[npcID]) or (uNameLow and self.BeastByNpcName and self.BeastByNpcName[uNameLow])
         if not beast then return end
 
         local fam = self.FamilyByID[beast.family]
@@ -1493,6 +1546,11 @@ function addon:InitTooltips()
             tooltip:AddLine("   |TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:0|t |cff00ff96" .. (colText or (isEN and "Collected" or "Уже в коллекции")) .. "|r")
         else
             tooltip:AddLine("   |TInterface\\COMMON\\ReputationStar:14:14:0:0:32:32:0:16:0:16|t |cffff8800" .. (isEN and "You haven't collected this look in your stables yet!" or "Этой модели ещё нет в твоих стойлах!") .. "|r")
+        end
+        if _G.IsInInstance and IsInInstance() and (beast.npcIDCount or 1) > 1 and beast.mapID then
+            tooltip:AddLine("   |cff88ff88" .. (isEN
+                and ("Tip: This look also spawns in the open world (" .. self:GetBeastZone(beast) .. ")!")
+                or ("Совет: Эту же расцветку проще приручить в открытом мире (" .. self:GetBeastZone(beast) .. ")!")) .. "|r", 0.6, 1.0, 0.7, true)
         end
         if beast.questOnly then
             tooltip:AddLine(self:L("UNIT_TT_QUEST_ONLY_WARN"), 1.0, 0.35, 0.0, true)
