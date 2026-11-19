@@ -897,6 +897,16 @@ local function ResolvePinnableMapCoords(mapID, normX, normY)
     return mapID, normX, normY
 end
 
+function addon:ClearActivePortalRoute()
+    self.activePortalRoute = nil
+    if _G.TomTom and _G.TomTom.RemoveWaypoint and self.portalTomTomUids then
+        for _, uid in ipairs(self.portalTomTomUids) do
+            pcall(_G.TomTom.RemoveWaypoint, _G.TomTom, uid)
+        end
+        wipe(self.portalTomTomUids)
+    end
+end
+
 -- Ставит активную точку Blizzard (SuperTrack) + стрелку TomTom для ТЕКУЩЕГО шага маршрута
 function addon:ActivateCurrentRouteStep(silent)
     local route = self.activePortalRoute
@@ -904,6 +914,10 @@ function addon:ActivateCurrentRouteStep(silent)
 
     local step = route.steps[route.currentStep] or route.steps[#route.steps]
     if not step then return end
+
+    if route.currentStep >= #route.steps then
+        route.finalStepActivated = true
+    end
 
     -- Очищаем старые промежуточные стрелки TomTom
     if _G.TomTom and _G.TomTom.RemoveWaypoint and self.portalTomTomUids then
@@ -954,16 +968,21 @@ function addon:ActivateCurrentRouteStep(silent)
         local pinMapID, pinX, pinY = ResolvePinnableMapCoords(step.mapID, step.x / 100, step.y / 100)
         local okCan, canSet = pcall(C_Map.CanSetUserWaypointOnMap, pinMapID)
         if not okCan or canSet then
+            route.activePinMapID = pinMapID
+            route.activePinX = pinX
+            route.activePinY = pinY
+            self.isSettingWaypoint = true
             local uiPt = UiMapPoint.CreateFromCoordinates(pinMapID, pinX, pinY)
             pcall(C_Map.SetUserWaypoint, uiPt)
             if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
                 pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
                 C_Timer.After(0.10, function()
-                    if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+                    if self.activePortalRoute == route and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
                         pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
                     end
                 end)
             end
+            self.isSettingWaypoint = false
         end
     end
 
@@ -1010,8 +1029,6 @@ function addon:CheckPortalRouteProgress()
         if route.currentStep ~= #route.steps then
             route.currentStep = #route.steps
             self:ActivateCurrentRouteStep(false)
-        elseif C_Map and C_Map.HasUserWaypoint and not C_Map.HasUserWaypoint() then
-            self:ActivateCurrentRouteStep(true)
         end
         return
     end
@@ -1024,13 +1041,6 @@ function addon:CheckPortalRouteProgress()
             if i > route.currentStep then
                 route.currentStep = i
                 self:ActivateCurrentRouteStep(false)
-            elseif i == route.currentStep then
-                -- Если во время загрузочного экрана или телепорта в Башню магов игра сбросила точку — восстановим её!
-                if C_Map and C_Map.HasUserWaypoint and not C_Map.HasUserWaypoint() then
-                    self:ActivateCurrentRouteStep(true)
-                elseif C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint and not C_SuperTrack.IsSuperTrackingUserWaypoint() then
-                    pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
-                end
             end
             return
         end
@@ -1845,6 +1855,37 @@ eventFrame:RegisterEvent("LOOT_READY")
 eventFrame:RegisterEvent("ENCOUNTER_END")
 eventFrame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
+eventFrame:RegisterEvent("USER_WAYPOINT_UPDATED")
+
+if _G.hooksecurefunc then
+    if C_Map then
+        if C_Map.ClearUserWaypoint then
+            pcall(hooksecurefunc, C_Map, "ClearUserWaypoint", function()
+                if not addon.isSettingWaypoint then
+                    addon:ClearActivePortalRoute()
+                end
+            end)
+        end
+        if C_Map.SetUserWaypoint then
+            pcall(hooksecurefunc, C_Map, "SetUserWaypoint", function()
+                if not addon.isSettingWaypoint then
+                    addon:ClearActivePortalRoute()
+                end
+            end)
+        end
+    end
+    if C_SuperTrack then
+        for _, fnName in ipairs({ "SetSuperTrackedVignette", "SetSuperTrackedContent", "SetSuperTrackedQuestID", "ClearAllSuperTracked" }) do
+            if C_SuperTrack[fnName] then
+                pcall(hooksecurefunc, C_SuperTrack, fnName, function()
+                    if not addon.isSettingWaypoint then
+                        addon:ClearActivePortalRoute()
+                    end
+                end)
+            end
+        end
+    end
+end
 
 if _G.hooksecurefunc and _G.PetAbandon then
     pcall(hooksecurefunc, "PetAbandon", function()
@@ -1895,5 +1936,24 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4, arg5)
         addon:CheckUnitForQuestBeast(arg1)
     elseif event == "PLAYER_TARGET_CHANGED" then
         addon:CheckUnitForQuestBeast("target")
+    elseif event == "USER_WAYPOINT_UPDATED" then
+        if not addon.isSettingWaypoint and addon.activePortalRoute then
+            if C_Map and C_Map.HasUserWaypoint and not C_Map.HasUserWaypoint() then
+                addon:ClearActivePortalRoute()
+            elseif C_Map and C_Map.GetUserWaypoint then
+                local ok, wp = pcall(C_Map.GetUserWaypoint)
+                local route = addon.activePortalRoute
+                if ok and wp and route and route.activePinMapID then
+                    local pos = wp.position
+                    local wx, wy = pos and pos:GetXY()
+                    if wp.uiMapID ~= route.activePinMapID
+                        or (wx and route.activePinX and math.abs(wx - route.activePinX) > 0.005)
+                        or (wy and route.activePinY and math.abs(wy - route.activePinY) > 0.005)
+                    then
+                        addon:ClearActivePortalRoute()
+                    end
+                end
+            end
+        end
     end
 end)
