@@ -277,21 +277,29 @@ function addon:InitDB()
     db.manualCollected = db.manualCollected or {}
     db.manualTomes = db.manualTomes or {}
     db.tomeAttempts = db.tomeAttempts or {}
-    -- Аня уже выбила и изучила «Испытания охотника на флорафавнов» и «Древний фолиант диномантии»:
-    if db.manualTomes["FLORAFAUN"] == nil then
-        db.manualTomes["FLORAFAUN"] = true
-    end
-    if db.manualTomes["DIREHORN"] == nil then
-        db.manualTomes["DIREHORN"] = true
-    end
     db.minimap = db.minimap or { hide = false }
-    db.settings = db.settings or {
-        showUnitTooltips = true,
-        onlyUncollected = false,
-        language = "AUTO",
+    db.settings = db.settings or {}
+    local defaultSettings = {
+        showUnitTooltips     = true,
+        onlyUncollected      = false,
+        language             = "AUTO",
+        show3DArrow          = true,
+        arrowScale           = 1.0,
+        arrowShowTitle       = true,
+        arrowShowETA         = true,
+        arrowLocked          = false,
+        arrowPoint           = "CENTER",
+        arrowRelPoint        = "CENTER",
+        arrowX               = 0,
+        arrowY               = 145,
+        tomtomMode           = "AUTO", -- "AUTO" | "YIELD_TOMTOM" | "BOTH"
+        showQuestAlertBanner = true,
+        questAlertSound      = true,
     }
-    if db.settings.language == nil then
-        db.settings.language = "AUTO"
+    for k, v in pairs(defaultSettings) do
+        if db.settings[k] == nil then
+            db.settings[k] = v
+        end
     end
     self.db = db
 
@@ -734,6 +742,7 @@ local function GetMapMacroRegion(mapID)
     -- Изолированные подзоны, требующие отдельного выхода:
     if mapID == 2413 or mapID == 2576 or ancestors[2413] then return "HARANDAR" end
     if mapID == 2405 or ancestors[2405] then return "VOIDSTORM" end
+    if mapID == 2371 or mapID == 2472 or ancestors[2371] or ancestors[2472] then return "KARESH" end
     if mapID == 2200 or ancestors[2200] then return "EMERALD_DREAM" end
     if mapID == 2133 or ancestors[2133] then return "ZARALEK" end
 
@@ -897,17 +906,25 @@ local function ResolvePinnableMapCoords(mapID, normX, normY)
     return mapID, normX, normY
 end
 
-function addon:ClearActivePortalRoute()
+function addon:ClearActivePortalRoute(alsoClearMapPin)
     self.activePortalRoute = nil
+    if self.HideArrowWaypoint then
+        self:HideArrowWaypoint()
+    end
     if _G.TomTom and _G.TomTom.RemoveWaypoint and self.portalTomTomUids then
         for _, uid in ipairs(self.portalTomTomUids) do
             pcall(_G.TomTom.RemoveWaypoint, _G.TomTom, uid)
         end
         wipe(self.portalTomTomUids)
     end
+    if alsoClearMapPin and C_Map and C_Map.HasUserWaypoint and C_Map.ClearUserWaypoint and C_Map.HasUserWaypoint() then
+        self.isSettingWaypoint = true
+        pcall(C_Map.ClearUserWaypoint)
+        self.isSettingWaypoint = false
+    end
 end
 
--- Ставит активную точку Blizzard (SuperTrack) + стрелку TomTom для ТЕКУЩЕГО шага маршрута
+-- Ставит активную точку Blizzard (SuperTrack) + 3D-стрелку [BC] (+ опционально TomTom без дублей)
 function addon:ActivateCurrentRouteStep(silent)
     local route = self.activePortalRoute
     if not route or not route.steps or #route.steps == 0 then return end
@@ -929,22 +946,31 @@ function addon:ActivateCurrentRouteStep(silent)
 
     local totalSteps = #route.steps
     local isEN = self:IsEnglish()
+    local spawnSuffix = (route.totalCoords and route.totalCoords > 1 and route.currentStep == totalSteps)
+        and string.format(" [%d/%d]", route.coordIndex or 1, route.totalCoords)
+        or ""
     local stepLabel = totalSteps > 1
         and string.format(isEN and "[Step %d/%d] %s" or "[Шаг %d/%d] %s", route.currentStep, totalSteps, step.note or route.targetName)
-        or string.format("BeastCollector: %s (%s)", route.targetName, step.note or "")
+        or string.format("BeastCollector: %s%s (%s)", route.targetName, spawnSuffix, step.note or "")
+    local arrowLabel = totalSteps > 1
+        and string.format(isEN and "[%d/%d] %s" or "[%d/%d] %s", route.currentStep, totalSteps, step.note or route.targetName)
+        or ((route.targetName or "") .. spawnSuffix)
 
-    -- 1. Ставим стрелку TomTom на текущий шаг (и на подкарту, если задана subMapID, например Логово 2576 или Луносвет 2393)
-    if _G.TomTom and _G.TomTom.AddWaypoint then
+    -- 1. Интеграция с TomTom строго по выбранному режиму совместимости (чтобы не дублировать 3D-стрелки!)
+    local pushTomTom = self.ShouldPushToTomTom and self:ShouldPushToTomTom()
+    if pushTomTom and _G.TomTom and _G.TomTom.AddWaypoint then
+        local s = self.db and self.db.settings
+        local useTomTomArrow = (not s) or (s.show3DArrow == false) or (s.tomtomMode == "YIELD_TOMTOM")
         local ok, uid = pcall(_G.TomTom.AddWaypoint, _G.TomTom, step.mapID, step.x / 100, step.y / 100, {
             title = stepLabel,
             persistent = false,
             minimap = true,
             world = true,
-            crazy = true,
+            crazy = useTomTomArrow,
         })
         if ok and uid then
             table.insert(self.portalTomTomUids, uid)
-            if _G.TomTom.SetCrazyArrow then
+            if useTomTomArrow and _G.TomTom.SetCrazyArrow then
                 pcall(_G.TomTom.SetCrazyArrow, _G.TomTom, uid, 15, stepLabel)
             end
         end
@@ -954,12 +980,27 @@ function addon:ActivateCurrentRouteStep(silent)
                 persistent = false,
                 minimap = true,
                 world = true,
-                crazy = true,
+                crazy = useTomTomArrow,
             })
             if okSub and uidSub then
                 table.insert(self.portalTomTomUids, uidSub)
             end
         end
+    end
+
+    -- 2. Встроенная 3D-стрелка навигатора [BC] (Arrow.lua)
+    if self.SetArrowWaypoint then
+        self:SetArrowWaypoint(
+            step.mapID,
+            step.x / 100,
+            step.y / 100,
+            arrowLabel,
+            route.targetName,
+            15,
+            step.subMapID,
+            step.subX and (step.subX / 100) or nil,
+            step.subY and (step.subY / 100) or nil
+        )
     end
 
     -- 2. Ставим нативную путевую точку Blizzard (с проекцией на родительскую карту, если нужно)
@@ -1154,15 +1195,37 @@ function addon:BuildMultiHopRoute(targetMapID, targetX, targetY, targetName, tar
             zone = "Луносвет",
             note = isAlliance and "Зал с порталами Луносвета: Портал в Штормград (52.6, 64.5)" or "Зал с порталами Луносвета: Портал в Оргриммар (52.2, 65.2)",
         })
-    elseif playerRegion == "KHAZ_ALGAR" then
-        -- AreaPOI #7919: Комната порталов зала Основания (41.9, 28.3)
+    elseif playerRegion == "KARESH" then
         table.insert(steps, {
-            mapID = 2339,
-            x = 41.9,
-            y = 28.3,
-            zone = "Дорногал",
-            note = isAlliance and "Комната порталов Дорногала: Портал в Штормград" or "Комната порталов Дорногала: Портал в Оргриммар",
+            mapID = 2472,
+            x = 60.4,
+            y = 91.2,
+            subMapID = 2371,
+            subX = 47.7,
+            subY = 36.2,
+            zone = "Тазавеш / К'ареш",
+            note = "Портал из Тазавеша в Дорногал (южные врата Тазавеша)",
         })
+        if targetRegion ~= "KHAZ_ALGAR" then
+            table.insert(steps, {
+                mapID = 2339,
+                x = 41.9,
+                y = 28.3,
+                zone = "Дорногал",
+                note = isAlliance and "Комната порталов Дорногала: Портал в Штормград" or "Комната порталов Дорногала: Портал в Оргриммар",
+            })
+        end
+    elseif playerRegion == "KHAZ_ALGAR" then
+        if targetRegion ~= "KARESH" then
+            -- AreaPOI #7919: Комната порталов зала Основания (41.9, 28.3)
+            table.insert(steps, {
+                mapID = 2339,
+                x = 41.9,
+                y = 28.3,
+                zone = "Дорногал",
+                note = isAlliance and "Комната порталов Дорногала: Портал в Штормград" or "Комната порталов Дорногала: Портал в Оргриммар",
+            })
+        end
     elseif playerRegion == "EMERALD_DREAM" then
         table.insert(steps, {
             mapID = 2200,
@@ -1258,6 +1321,7 @@ function addon:BuildMultiHopRoute(targetMapID, targetX, targetY, targetName, tar
         DRAGON_ISLES        = "Портал в Вальдраккен (Драконьи острова)",
         EMERALD_DREAM       = "Портал в Вальдраккен -> Изумрудный Сон",
         KHAZ_ALGAR          = "Портал в Дорногал (Каз Алгар)",
+        KARESH              = "Портал в Дорногал -> Тазавеш / К'ареш",
         MIDNIGHT_QUELTHALAS = "Портал в Луносвет (Midnight)",
         HARANDAR            = "Портал в Луносвет -> Харандар",
         VOIDSTORM           = "Портал в Луносвет -> Буря Бездны",
@@ -1268,6 +1332,8 @@ function addon:BuildMultiHopRoute(targetMapID, targetX, targetY, targetName, tar
 
     if targetRegion ~= capRegion then
         local skipCapStep = (playerRegion == "HARANDAR" and targetRegion == "MIDNIGHT_QUELTHALAS")
+            or (playerRegion == "KARESH" and targetRegion == "KHAZ_ALGAR")
+            or (playerRegion == "KHAZ_ALGAR" and targetRegion == "KARESH")
             or (isAlliance and playerRegion == "KUL_TIRAS" and targetRegion == "ZANDALAR")
             or (not isAlliance and playerRegion == "ZANDALAR" and targetRegion == "KUL_TIRAS")
         local portalAction = DEST_PORTAL_NAMES[targetRegion] or ("Портал в " .. (targetZone or "нужный континент"))
@@ -1325,6 +1391,14 @@ function addon:BuildMultiHopRoute(targetMapID, targetX, targetY, targetName, tar
             zone = "Луносвет (Сады Памяти)",
             note = "Корнистый путь в Харандар (Луносвет 36.7, 68.2)",
         })
+    elseif targetRegion == "KARESH" and playerRegion ~= "KARESH" then
+        table.insert(steps, {
+            mapID = 2339,
+            x = 40.3,
+            y = 22.7,
+            zone = "Дорногал (Зал Основания)",
+            note = "Портал в Тазавеш / К'ареш (Дорногал, Зал Основания 40.3, 22.7)",
+        })
     elseif targetRegion == "EMERALD_DREAM" and playerRegion ~= "EMERALD_DREAM" then
         table.insert(steps, {
             mapID = 2023,
@@ -1379,7 +1453,8 @@ function addon:NavigateToBeast(beast, coordIndex, openWorldMap)
         return
     end
 
-    local pt = beast.coords[coordIndex or 1] or beast.coords[1]
+    local chosenIdx = coordIndex or 1
+    local pt = beast.coords[chosenIdx] or beast.coords[1]
     if not pt then return end
     local ptNote = self:GetCoordNote(pt)
 
@@ -1394,27 +1469,34 @@ function addon:NavigateToBeast(beast, coordIndex, openWorldMap)
     )
 
     self.activePortalRoute = {
+        beastRef = beast,
+        coordIndex = chosenIdx,
+        totalCoords = #beast.coords,
         targetName = bName,
         targetMapID = beast.mapID,
         steps = steps,
         currentStep = 1,
     }
 
-    -- Если у зверя несколько точек спавна в финальной зоне и включён TomTom, добавим их на карту финальной зоны
-    if _G.TomTom and _G.TomTom.AddWaypoint and coordIndex == nil and #beast.coords > 1 then
+    -- Если у зверя несколько точек спавна в финальной зоне и разрешена передача меток в TomTom, добавим их на карту зоны
+    if (self.ShouldPushToTomTom and self:ShouldPushToTomTom()) and _G.TomTom and _G.TomTom.AddWaypoint and coordIndex == nil and #beast.coords > 1 then
         for i, c in ipairs(beast.coords) do
             local cNote = self:GetCoordNote(c)
             local subTitle = string.format("%s [%d/%d: %s]", bName, i, #beast.coords, cNote or bZone or "")
-            pcall(_G.TomTom.AddWaypoint, _G.TomTom, beast.mapID, c.x / 100, c.y / 100, {
+            local okPin, uidPin = pcall(_G.TomTom.AddWaypoint, _G.TomTom, beast.mapID, c.x / 100, c.y / 100, {
                 title = subTitle,
                 persistent = false,
                 minimap = true,
                 world = true,
+                crazy = false,
             })
+            if okPin and uidPin then
+                table.insert(self.portalTomTomUids, uidPin)
+            end
         end
     end
 
-    -- Активируем Шаг 1 (в текущей зоне игрока!), чтобы стрелка миникарты сразу повела к выходу и порталам
+    -- Активируем Шаг 1 (в текущей зоне игрока!), чтобы стрелка сразу повела к выходу и порталам
     self:ActivateCurrentRouteStep()
 
     -- Если шагов больше одного, выведем в чат краткую сводку всего маршрута
@@ -1425,6 +1507,15 @@ function addon:NavigateToBeast(beast, coordIndex, openWorldMap)
         end
         print((isEN and "|cff00ff96[BeastCollector Navigator]|r Full portal route: |cffffffff" or "|cff00ff96[BeastCollector Навигатор]|r Полный маршрут по порталам: |cffffffff") .. table.concat(chainParts, " -> ") .. "|r")
     end
+end
+
+function addon:AdvanceRouteSpawnPoint()
+    local route = self.activePortalRoute
+    if not route or not route.beastRef or not route.beastRef.coords or #route.beastRef.coords <= 1 then
+        return
+    end
+    local nextIdx = ((route.coordIndex or 1) % #route.beastRef.coords) + 1
+    self:NavigateToBeast(route.beastRef, nextIdx, false)
 end
 
 -- ============================================================================
@@ -1784,6 +1875,7 @@ end
 
 function addon:TriggerQuestBeastAlert(beast, npcName, forceTest)
     if not beast then return end
+    if not forceTest and self.db and self.db.settings and self.db.settings.showQuestAlertBanner == false then return end
     if not forceTest and self:IsBeastCollected(beast) then return end
 
     local now = GetTime and GetTime() or 0
@@ -1805,7 +1897,7 @@ function addon:TriggerQuestBeastAlert(beast, npcName, forceTest)
     f.subFS:SetText(self:L("ALERT_QUEST_SUB"))
     f:Show()
 
-    if PlaySound then
+    if PlaySound and (forceTest or not self.db or not self.db.settings or self.db.settings.questAlertSound ~= false) then
         pcall(PlaySound, 8959, "Master")
     end
     print(self:L("CHAT_QUEST_ALERT_FMT", bName, famName))
@@ -1945,7 +2037,14 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4, arg5)
                 local route = addon.activePortalRoute
                 if ok and wp and route and route.activePinMapID then
                     local pos = wp.position
-                    local wx, wy = pos and pos:GetXY()
+                    local wx, wy
+                    if pos then
+                        if type(pos.GetXY) == "function" then
+                            wx, wy = pos:GetXY()
+                        else
+                            wx, wy = pos.x, pos.y
+                        end
+                    end
                     if wp.uiMapID ~= route.activePinMapID
                         or (wx and route.activePinX and math.abs(wx - route.activePinX) > 0.005)
                         or (wy and route.activePinY and math.abs(wy - route.activePinY) > 0.005)

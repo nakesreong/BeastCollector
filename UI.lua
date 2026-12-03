@@ -1035,6 +1035,39 @@ function addon:InitUI()
     end)
     ui.langBtn = langBtn
 
+    -- Кнопка настроек аддона и 3D-стрелки навигатора [BC]
+    local ICON_GEAR = "|TInterface\\Buttons\\UI-OptionsButton:13:13:0:0|t "
+    local settingsBtn = CreateWardrobeButton(topHeader, 98, 22, ICON_GEAR .. addon:L("SETTINGS_BTN_LABEL"), false)
+    settingsBtn:SetPoint("RIGHT", langBtn, "LEFT", -4, 0)
+    settingsBtn:SetScript("OnEnter", function(self)
+        self:SetBackdropColor(0.24, 0.19, 0.08, 0.98)
+        self:SetBackdropBorderColor(1.0, 0.82, 0.0, 1.0)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(addon:L("SETTINGS_BTN_TT_TITLE"), 1, 0.85, 0.2)
+        GameTooltip:AddLine(addon:L("SETTINGS_BTN_TT_DESC"), 0.9, 0.9, 0.9, true)
+        GameTooltip:Show()
+    end)
+    settingsBtn:SetScript("OnLeave", function(self)
+        if self.isActiveTab then
+            self:SetBackdropColor(0.22, 0.17, 0.06, 0.98)
+            self:SetBackdropBorderColor(1.0, 0.82, 0.0, 1.0)
+        else
+            self:SetBackdropColor(unpack(self.defaultBg))
+            self:SetBackdropBorderColor(unpack(self.defaultBorder))
+        end
+        GameTooltip:Hide()
+    end)
+    settingsBtn:SetScript("OnClick", function()
+        CloseAllDropdowns()
+        if ui.viewMode == "SETTINGS" then
+            ui.viewMode = "BEASTS"
+        else
+            ui.viewMode = "SETTINGS"
+        end
+        addon:RefreshUI()
+    end)
+    ui.settingsBtn = settingsBtn
+
     -- Круглый портрет-медальон в левом верхнем углу (как в CollectionsJournal)
     local portraitBox = CreateFrame("Frame", nil, f, "BackdropTemplate")
     portraitBox:SetSize(54, 54)
@@ -1057,12 +1090,13 @@ function addon:InitUI()
 
     local tabAllModels = CreateWardrobeButton(subHeader, 90, 22, addon:L("TAB_ALL_MODELS"), false)
     tabAllModels:SetPoint("LEFT", subHeader, "LEFT", 0, 0)
-    tabAllModels:SetScript("OnClick", function()
+        tabAllModels:SetScript("OnClick", function()
         ui.viewMode = "BEASTS"
         ui.onlyUncollected = false
         ui.selectedTomeFilter = nil
         ui.currentPage = 1
         CloseAllDropdowns()
+        if ui.sideDock and not ui.sideDock:IsShown() then ui.sideDock:Show() end
         addon:RefreshUI()
     end)
     ui.tabAllModels = tabAllModels
@@ -1075,6 +1109,7 @@ function addon:InitUI()
         ui.selectedTomeFilter = nil
         ui.currentPage = 1
         CloseAllDropdowns()
+        if ui.sideDock and not ui.sideDock:IsShown() then ui.sideDock:Show() end
         addon:RefreshUI()
     end)
     ui.tabMissing = tabMissing
@@ -1085,6 +1120,7 @@ function addon:InitUI()
         ui.viewMode = "TOMES"
         ui.currentPage = 1
         CloseAllDropdowns()
+        if ui.sideDock and not ui.sideDock:IsShown() then ui.sideDock:Show() end
         addon:RefreshUI()
     end)
     ui.tabTomes = tabTomes
@@ -1160,6 +1196,7 @@ function addon:InitUI()
 
     wardrobeCanvas:EnableMouseWheel(true)
     wardrobeCanvas:SetScript("OnMouseWheel", function(_, delta)
+        if ui.viewMode == "SETTINGS" then return end
         if delta < 0 and ui.currentPage < ui.totalPages then
             ui.currentPage = ui.currentPage + 1
             addon:RefreshUI()
@@ -1177,6 +1214,7 @@ function addon:InitUI()
     filterBar:SetPoint("TOPLEFT", wardrobeCanvas, "TOPLEFT", 12, -10)
     filterBar:SetPoint("TOPRIGHT", wardrobeCanvas, "TOPRIGHT", -12, -10)
     filterBar:SetHeight(36)
+    ui.filterBar = filterBar
 
     local roleDropdownBtn = CreateWardrobeButton(filterBar, 184, 26, addon:L("FILTER_TRAITS_DEFAULT"), false)
     roleDropdownBtn:SetPoint("LEFT", filterBar, "LEFT", 0, 0)
@@ -1832,6 +1870,7 @@ function addon:InitUI()
     local pageBar = CreateFrame("Frame", nil, wardrobeCanvas)
     pageBar:SetPoint("BOTTOM", wardrobeCanvas, "BOTTOM", 0, 12)
     pageBar:SetSize(260, 26)
+    ui.pageBar = pageBar
 
     local pageText = pageBar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     pageText:SetPoint("LEFT", pageBar, "LEFT", 16, 0)
@@ -2034,8 +2073,365 @@ function addon:InitUI()
     end)
     ui.btnPetopia = btnPetopia
 
+    -- ========================================================================
+    -- 8. ВСТРОЕННАЯ ПАНЕЛЬ НАСТРОЕК (3D-СТРЕЛКА [BC], TOMTOM И ИНТЕРФЕЙС)
+    -- ========================================================================
+    local settingsPanel = CreateFrame("Frame", nil, wardrobeCanvas)
+    settingsPanel:SetAllPoints(wardrobeCanvas)
+    settingsPanel:Hide()
+    ui.settingsPanel = settingsPanel
+
+    local leftCard = CreateFrame("Frame", nil, settingsPanel, "BackdropTemplate")
+    leftCard:SetPoint("TOPLEFT", settingsPanel, "TOPLEFT", 14, -14)
+    leftCard:SetPoint("BOTTOMLEFT", settingsPanel, "BOTTOMLEFT", 14, 14)
+    leftCard:SetWidth(340)
+    ApplyBackdrop(leftCard, 0.05, 0.05, 0.06, 0.96, 0.36, 0.30, 0.18, 1.0)
+
+    local rightCard = CreateFrame("Frame", nil, settingsPanel, "BackdropTemplate")
+    rightCard:SetPoint("TOPRIGHT", settingsPanel, "TOPRIGHT", -14, -14)
+    rightCard:SetPoint("BOTTOMRIGHT", settingsPanel, "BOTTOMRIGHT", -14, 14)
+    rightCard:SetWidth(340)
+    ApplyBackdrop(rightCard, 0.05, 0.05, 0.06, 0.96, 0.36, 0.30, 0.18, 1.0)
+
+    local leftTitle = leftCard:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    leftTitle:SetPoint("TOPLEFT", leftCard, "TOPLEFT", 14, -12)
+    leftTitle:SetTextColor(1.0, 0.85, 0.2, 1.0)
+
+    local rightTitle = rightCard:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    rightTitle:SetPoint("TOPLEFT", rightCard, "TOPLEFT", 14, -12)
+    rightTitle:SetTextColor(1.0, 0.85, 0.2, 1.0)
+
+    local function CreateSettingsCheckbox(parent, yOffset, getter, setter, tooltipFunc)
+        local row = CreateWardrobeButton(parent, 312, 24, "", false)
+        row:SetPoint("TOPLEFT", parent, "TOPLEFT", 14, yOffset)
+        row.label:SetJustifyH("LEFT")
+        row.label:ClearAllPoints()
+        row.label:SetPoint("LEFT", row, "LEFT", 8, 0)
+        row.label:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+        row.getter = getter
+        row.setter = setter
+        row:SetScript("OnClick", function()
+            local nextVal = not getter()
+            setter(nextVal)
+            addon:RefreshSettingsPanel()
+        end)
+        if tooltipFunc then
+            row:HookScript("OnEnter", function(self)
+                local tTitle, tDesc = tooltipFunc()
+                if tTitle then
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetText(tTitle, 1, 0.85, 0.2)
+                    if tDesc then
+                        GameTooltip:AddLine(tDesc, 0.92, 0.92, 0.92, true)
+                    end
+                    GameTooltip:Show()
+                end
+            end)
+            row:HookScript("OnLeave", function()
+                GameTooltip:Hide()
+            end)
+        end
+        return row
+    end
+
+    -- Чекбоксы левой колонки (3D-стрелка [BC])
+    local cbShowArrow = CreateSettingsCheckbox(leftCard, -38,
+        function() return addon.db and addon.db.settings and addon.db.settings.show3DArrow ~= false end,
+        function(v)
+            addon.db.settings.show3DArrow = v
+            if addon.RefreshArrowVisibility then addon:RefreshArrowVisibility() end
+        end,
+        function()
+            local en = addon:IsEnglish()
+            return en and "Show [BC] 3D Navigator Arrow" or "Показывать 3D-стрелку навигатора [BC]",
+                en and "Enables the built-in 3D directional arrow when plotting routes to beasts or taming tomes. If disabled while TomTom is installed, BeastCollector automatically hands waypoints over to TomTom."
+                    or "Включает собственную 3D-стрелку BeastCollector при прокладке маршрута к зверям и фолиантам. Если выключить её при установленном TomTom — маршруты автоматически пойдут через стрелку TomTom."
+        end
+    )
+
+    local cbArrowTitle = CreateSettingsCheckbox(leftCard, -66,
+        function() return addon.db and addon.db.settings and addon.db.settings.arrowShowTitle ~= false end,
+        function(v)
+            addon.db.settings.arrowShowTitle = v
+            if addon.RefreshArrowVisibility then addon:RefreshArrowVisibility() end
+        end,
+        function()
+            local en = addon:IsEnglish()
+            return en and "Show Target Name Pill Above Arrow" or "Плашка цели [BC • Имя] над стрелкой",
+                en and "Displays a compact dark-emerald header badge with the current portal step or beast name."
+                    or "Показывает компактную плашку над 3D-стрелкой с именем зверя или текущим шагом портального маршрута."
+        end
+    )
+
+    local cbArrowETA = CreateSettingsCheckbox(leftCard, -94,
+        function() return addon.db and addon.db.settings and addon.db.settings.arrowShowETA ~= false end,
+        function(v)
+            addon.db.settings.arrowShowETA = v
+            if addon.RefreshArrowVisibility then addon:RefreshArrowVisibility() end
+        end,
+        function()
+            local en = addon:IsEnglish()
+            return en and "Show Travel ETA Below Distance" or "Показывать время подлёта (~ETA)",
+                en and "Displays smoothed arrival time (~seconds / minutes) based on your live flight or ground speed."
+                    or "Показывает плавный расчёт времени прибытия (~сек / мин) под счётчиком дистанции во время полёта или бега."
+        end
+    )
+
+    local cbArrowLock = CreateSettingsCheckbox(leftCard, -122,
+        function() return addon.db and addon.db.settings and addon.db.settings.arrowLocked == true end,
+        function(v)
+            addon.db.settings.arrowLocked = v
+        end,
+        function()
+            local en = addon:IsEnglish()
+            return en and "Lock Arrow Position" or "Закрепить позицию стрелки на экране",
+                en and "Prevents accidentally dragging the 3D arrow with Left-Click during combat or skyriding."
+                    or "Защищает 3D-стрелку от случайного перетаскивания мышкой во время боя или полётов."
+        end
+    )
+
+    -- Масштаб 3D-стрелки
+    local scaleLabel = leftCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    scaleLabel:SetPoint("TOPLEFT", leftCard, "TOPLEFT", 16, -158)
+    scaleLabel:SetTextColor(0.95, 0.85, 0.55, 1.0)
+
+    local SCALE_PRESETS = { 0.75, 0.90, 1.00, 1.15, 1.30, 1.50 }
+    local scaleBtns = {}
+    for idx, sc in ipairs(SCALE_PRESETS) do
+        local b = CreateWardrobeButton(leftCard, 48, 22, string.format("%d%%", math.floor(sc * 100 + 0.5)), false)
+        b:SetPoint("TOPLEFT", leftCard, "TOPLEFT", 14 + (idx - 1) * 53, -176)
+        b.scaleVal = sc
+        b:SetScript("OnClick", function()
+            if addon.SetArrowScale then
+                addon:SetArrowScale(sc)
+            end
+            if addon.ShowArrowDemo then
+                addon:ShowArrowDemo(5.0)
+            end
+        end)
+        scaleBtns[idx] = b
+    end
+
+    -- Совместимость с TomTom (3 режима без конфликтов)
+    local tomtomHeader = leftCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tomtomHeader:SetPoint("TOPLEFT", leftCard, "TOPLEFT", 16, -212)
+    tomtomHeader:SetTextColor(1.0, 0.85, 0.25, 1.0)
+
+    local tomtomStatus = leftCard:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    tomtomStatus:SetPoint("TOPLEFT", leftCard, "TOPLEFT", 16, -228)
+    tomtomStatus:SetTextColor(0.72, 0.82, 0.78, 1.0)
+
+    local TOMTOM_MODES = {
+        {
+            id = "AUTO",
+            ru = "Авто: 3D-стрелка [BC] (без дубля TomTom)",
+            en = "Auto: [BC] 3D Arrow only (no TomTom duplicate)",
+            descRU = "Рекомендуемый режим: маршруты BeastCollector ведут через встроенную 3D-стрелку [BC] и карту Blizzard, не пробуждая вторую стрелку TomTom поверх экрана.",
+            descEN = "Recommended: BeastCollector routes use the built-in [BC] 3D Arrow + Blizzard map pin without waking up a duplicate TomTom arrow.",
+        },
+        {
+            id = "YIELD_TOMTOM",
+            ru = "Уступать TomTom (скрывать [BC], если есть TomTom)",
+            en = "Prefer TomTom (hide [BC] arrow if TomTom active)",
+            descRU = "Если аддон TomTom включён, BeastCollector передаёт маршрут в стрелку TomTom и автоматически прячет свою 3D-стрелку [BC].",
+            descEN = "When TomTom is loaded and active, BeastCollector sends routes to TomTom's Crazy Arrow and automatically hides the [BC] 3D arrow.",
+        },
+        {
+            id = "BOTH",
+            ru = "Обе системы: стрелка [BC] + точки TomTom на карте",
+            en = "Both: [BC] 3D Arrow + TomTom map pins",
+            descRU = "Показывает 3D-стрелку [BC] и одновременно ставит иконки точек спавна на карту/миникарту через TomTom (без перехвата стрелки TomTom).",
+            descEN = "Shows the [BC] 3D Arrow while also placing spawn pins on the world map and minimap via TomTom (without hijacking TomTom's arrow).",
+        },
+    }
+
+    local tomtomBtns = {}
+    for idx, m in ipairs(TOMTOM_MODES) do
+        local b = CreateWardrobeButton(leftCard, 312, 23, "", false)
+        b:SetPoint("TOPLEFT", leftCard, "TOPLEFT", 14, -248 - (idx - 1) * 26)
+        b.label:SetJustifyH("LEFT")
+        b.label:ClearAllPoints()
+        b.label:SetPoint("LEFT", b, "LEFT", 8, 0)
+        b.label:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+        b.modeDef = m
+        b:SetScript("OnClick", function()
+            addon.db.settings.tomtomMode = m.id
+            if addon.RefreshArrowVisibility then addon:RefreshArrowVisibility() end
+            if addon.activePortalRoute and addon.ActivateCurrentRouteStep then
+                addon:ActivateCurrentRouteStep(true)
+            end
+            addon:RefreshSettingsPanel()
+        end)
+        b:HookScript("OnEnter", function(self)
+            local en = addon:IsEnglish()
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(en and m.en or m.ru, 1, 0.85, 0.2)
+            GameTooltip:AddLine(en and m.descEN or m.descRU, 0.92, 0.92, 0.92, true)
+            GameTooltip:Show()
+        end)
+        b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        tomtomBtns[idx] = b
+    end
+
+    local btnPreviewArrow = CreateWardrobeButton(leftCard, 152, 26, "", true)
+    btnPreviewArrow:SetPoint("BOTTOMLEFT", leftCard, "BOTTOMLEFT", 14, 14)
+    btnPreviewArrow:SetScript("OnClick", function()
+        if addon.db and addon.db.settings then
+            addon.db.settings.show3DArrow = true
+        end
+        if addon.ShowArrowDemo then
+            addon:ShowArrowDemo(8.0)
+        end
+        addon:RefreshSettingsPanel()
+    end)
+
+    local btnResetArrow = CreateWardrobeButton(leftCard, 152, 26, "", false)
+    btnResetArrow:SetPoint("BOTTOMRIGHT", leftCard, "BOTTOMRIGHT", -14, 14)
+    btnResetArrow:SetScript("OnClick", function()
+        if addon.ResetArrowPosition then
+            addon:ResetArrowPosition(true)
+        end
+        addon:RefreshSettingsPanel()
+    end)
+
+    -- Правая колонка (Тултипы, Квестовый радар, Миникарта и Язык)
+    local cbUnitTT = CreateSettingsCheckbox(rightCard, -38,
+        function() return addon.db and addon.db.settings and addon.db.settings.showUnitTooltips ~= false end,
+        function(v) addon.db.settings.showUnitTooltips = v end,
+        function()
+            local en = addon:IsEnglish()
+            return en and "Open-World Beast & Tome Tooltips" or "Тултипы зверей и фолиантов в мире",
+                en and "Appends family abilities, collection status, model exclusivity, and tome drop attempts when hovering beasts in the world."
+                    or "Добавляет способности семейства, статус в стойлах, уникальность модели и счётчик траев книг в тултип мобов при наведении мыши."
+        end
+    )
+
+    local cbQuestBanner = CreateSettingsCheckbox(rightCard, -66,
+        function() return addon.db and addon.db.settings and addon.db.settings.showQuestAlertBanner ~= false end,
+        function(v) addon.db.settings.showQuestAlertBanner = v end,
+        function()
+            local en = addon:IsEnglish()
+            return en and "Quest-Exclusive Beast Alert Banner" or "Баннер-радар квестовых эксклюзивов",
+                en and "Pops up a warning banner if an uncollected quest-phase-only beast spawns near you so you tame it before turning in the quest."
+                    or "Показывает предупреждающий баннер, если рядом появился несобранный зверь, доступный только внутри текущей фазы квеста."
+        end
+    )
+
+    local cbQuestSound = CreateSettingsCheckbox(rightCard, -94,
+        function() return addon.db and addon.db.settings and addon.db.settings.questAlertSound ~= false end,
+        function(v) addon.db.settings.questAlertSound = v end,
+        function()
+            local en = addon:IsEnglish()
+            return en and "Quest-Exclusive Alert Sound" or "Звуковой сигнал квестового радара",
+                en and "Plays an alert sound when an uncollected quest-exclusive beast is detected."
+                    or "Проигрывает звуковое оповещение при срабатывании баннера квестового эксклюзива."
+        end
+    )
+
+    local cbMinimap = CreateSettingsCheckbox(rightCard, -122,
+        function() return addon.db and addon.db.minimap and not addon.db.minimap.hide end,
+        function(v)
+            addon.db.minimap = addon.db.minimap or {}
+            addon.db.minimap.hide = not v
+            addon:SetupRoundMinimapButton()
+        end,
+        function()
+            local en = addon:IsEnglish()
+            return en and "Show Round Minimap Button" or "Показывать круглую кнопку у миникарты",
+                en and "Toggles the draggable BeastCollector button on the minimap border."
+                    or "Включает или скрывает круглую кнопку BeastCollector на ободке миникарты."
+        end
+    )
+
+    local btnCycleIcon = CreateWardrobeButton(rightCard, 312, 24, "", false)
+    btnCycleIcon:SetPoint("TOPLEFT", rightCard, "TOPLEFT", 14, -154)
+    btnCycleIcon:SetScript("OnClick", function()
+        addon.db.minimap = addon.db.minimap or { iconIdx = 1 }
+        local nextIdx = ((addon.db.minimap.iconIdx or 1) % #MINIMAP_ICONS) + 1
+        addon.db.minimap.iconIdx = nextIdx
+        addon:SetupRoundMinimapButton()
+        if addon.ldbObj and MINIMAP_ICONS[nextIdx] then
+            addon.ldbObj.icon = MINIMAP_ICONS[nextIdx].icon
+        end
+        addon:RefreshSettingsPanel()
+    end)
+
+    local langHeader = rightCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    langHeader:SetPoint("TOPLEFT", rightCard, "TOPLEFT", 16, -194)
+    langHeader:SetTextColor(1.0, 0.85, 0.25, 1.0)
+
+    local LANG_CHOICES = {
+        { id = "AUTO", ru = "Авто (Клиент)", en = "Auto (Client)" },
+        { id = "ruRU", ru = "Русский (RU)",  en = "Русский (RU)" },
+        { id = "enUS", ru = "English (EN)",  en = "English (EN)" },
+    }
+    local langChoiceBtns = {}
+    for idx, lc in ipairs(LANG_CHOICES) do
+        local b = CreateWardrobeButton(rightCard, 100, 24, lc.ru, false)
+        b:SetPoint("TOPLEFT", rightCard, "TOPLEFT", 14 + (idx - 1) * 106, -214)
+        b.langID = lc.id
+        b.lc = lc
+        b:SetScript("OnClick", function()
+            addon.db.settings.language = lc.id
+            if addon.ApplyLocaleToStaticUI then addon:ApplyLocaleToStaticUI() end
+            addon:RefreshUI()
+        end)
+        langChoiceBtns[idx] = b
+    end
+
+    local slashHintFS = rightCard:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    slashHintFS:SetPoint("TOPLEFT", rightCard, "TOPLEFT", 16, -254)
+    slashHintFS:SetWidth(308)
+    slashHintFS:SetJustifyH("LEFT")
+    if slashHintFS.SetSpacing then slashHintFS:SetSpacing(3) end
+
+    local btnTestAlert = CreateWardrobeButton(rightCard, 152, 26, "", false)
+    btnTestAlert:SetPoint("BOTTOMLEFT", rightCard, "BOTTOMLEFT", 14, 14)
+    btnTestAlert:SetScript("OnClick", function()
+        local testBeast = (addon.BeastByNpcID and addon.BeastByNpcID[255847]) or (addon.Beasts and addon.Beasts[1])
+        if testBeast and addon.TriggerQuestBeastAlert then
+            addon:TriggerQuestBeastAlert(testBeast, addon:GetBeastName(testBeast), true)
+        end
+    end)
+
+    local btnRescanStables = CreateWardrobeButton(rightCard, 152, 26, "", true)
+    btnRescanStables:SetPoint("BOTTOMRIGHT", rightCard, "BOTTOMRIGHT", -14, 14)
+    btnRescanStables:SetScript("OnClick", function()
+        addon:ScanHunterStables("MANUAL")
+        print(addon:IsEnglish()
+            and "|cff00ff96[BeastCollector]|r Stables and active pet scanned."
+            or "|cff00ff96[BeastCollector]|r Стойла и активный питомец просканированы.")
+    end)
+
+    ui.settingsRefs = {
+        leftTitle = leftTitle,
+        rightTitle = rightTitle,
+        cbShowArrow = cbShowArrow,
+        cbArrowTitle = cbArrowTitle,
+        cbArrowETA = cbArrowETA,
+        cbArrowLock = cbArrowLock,
+        scaleLabel = scaleLabel,
+        scaleBtns = scaleBtns,
+        tomtomHeader = tomtomHeader,
+        tomtomStatus = tomtomStatus,
+        tomtomBtns = tomtomBtns,
+        btnPreviewArrow = btnPreviewArrow,
+        btnResetArrow = btnResetArrow,
+        cbUnitTT = cbUnitTT,
+        cbQuestBanner = cbQuestBanner,
+        cbQuestSound = cbQuestSound,
+        cbMinimap = cbMinimap,
+        btnCycleIcon = btnCycleIcon,
+        langHeader = langHeader,
+        langChoiceBtns = langChoiceBtns,
+        slashHintFS = slashHintFS,
+        btnTestAlert = btnTestAlert,
+        btnRescanStables = btnRescanStables,
+    }
+
     self:InitLDB()
     self:HookCollectionsJournal()
+    self:RegisterBlizzardOptions()
     self:ApplyLocaleToStaticUI()
 end
 
@@ -2043,6 +2439,12 @@ end
 function addon:ApplyLocaleToStaticUI()
     if ui.langBtn then
         ui.langBtn:SetText(self:L("LANG_BTN_LABEL"))
+    end
+    if ui.settingsBtn then
+        ui.settingsBtn:SetText("|TInterface\\Buttons\\UI-OptionsButton:13:13:0:0|t " .. self:L("SETTINGS_BTN_LABEL"))
+    end
+    if self.RefreshSettingsPanel then
+        self:RefreshSettingsPanel()
     end
     if ui.tabAllModels then
         ui.tabAllModels:SetText(self:L("TAB_ALL_MODELS"))
@@ -2552,18 +2954,167 @@ function addon:RefreshSideDock()
     ui.infoContent:SetHeight(math.max(180, textH + 16))
 end
 
+function addon:RefreshSettingsPanel()
+    local r = ui.settingsRefs
+    if not r or not self.db or not self.db.settings then return end
+    local s = self.db.settings
+    local en = self:IsEnglish()
+
+    r.leftTitle:SetText(en and "3D Navigator Arrow [BC] & TomTom" or "3D-стрелка навигатора [BC] и TomTom")
+    r.rightTitle:SetText(en and "Tooltips, Quest Radar & Interface" or "Тултипы, Квестовый радар и Интерфейс")
+
+    local function fmtCB(cb, ruText, enText)
+        local on = cb.getter()
+        cb:SetText((on and ICON_CB_ON or ICON_CB_OFF) .. (en and enText or ruText))
+        cb:SetActiveTab(on)
+    end
+
+    fmtCB(r.cbShowArrow,   "Показывать 3D-стрелку навигатора [BC]",       "Show [BC] 3D Navigator Arrow")
+    fmtCB(r.cbArrowTitle,  "Плашка цели [BC • Имя] над стрелкой",          "Show [BC • Target] Header Pill")
+    fmtCB(r.cbArrowETA,    "Показывать расчётное время подлёта (~ETA)",   "Show Flight / Travel ETA (~sec)")
+    fmtCB(r.cbArrowLock,   "Закрепить позицию стрелки (замок от сдвига)", "Lock Arrow Position on Screen")
+
+    local curScale = tonumber(s.arrowScale) or 1.0
+    local scalePct = math.floor(curScale * 100 + 0.5)
+    r.scaleLabel:SetText(string.format(en and "Arrow Scale: |cff00ff96%d%%|r |cff888888(or Ctrl + Wheel on arrow)|r" or "Масштаб стрелки: |cff00ff96%d%%|r |cff888888(или Ctrl + Колёсико)|r", scalePct))
+    for _, b in ipairs(r.scaleBtns) do
+        b:SetActiveTab(math.abs(curScale - b.scaleVal) < 0.02)
+    end
+
+    r.tomtomHeader:SetText(en and "TomTom Coexistence Mode (Zero Conflict):" or "Режим совместимости с TomTom (без конфликтов):")
+    local ttLoaded = (_G.TomTom and _G.TomTom.AddWaypoint) and true or false
+    if ttLoaded then
+        r.tomtomStatus:SetText(en and "TomTom status: |cff00ff96Detected|r — choose how arrows behave" or "Статус TomTom: |cff00ff96Обнаружен|r — выбери режим работы стрелок")
+    else
+        r.tomtomStatus:SetText(en and "TomTom status: |cffaaaaaaNot installed (using built-in [BC] 3D Arrow)|r" or "Статус TomTom: |cffaaaaaaНе установлен (работает автономная 3D-стрелка [BC])|r")
+    end
+
+    local curMode = s.tomtomMode or "AUTO"
+    for _, b in ipairs(r.tomtomBtns) do
+        local isSel = (curMode == b.modeDef.id)
+        local mark = isSel and "|cff00ff96[•]|r " or "|cff666666[ ]|r "
+        b:SetText(mark .. (en and b.modeDef.en or b.modeDef.ru))
+        b:SetActiveTab(isSel)
+    end
+
+    r.btnPreviewArrow:SetText(en and "Preview 3D Arrow" or "Показать 3D-стрелку")
+    r.btnResetArrow:SetText(en and "Reset Position" or "Сбросить позицию")
+
+    fmtCB(r.cbUnitTT,      "Тултипы зверей и фолиантов в мире",           "Open-World Beast & Tome Tooltips")
+    fmtCB(r.cbQuestBanner, "Баннер-радар квестовых эксклюзивов",          "Quest-Exclusive Beast Alert Banner")
+    fmtCB(r.cbQuestSound,  "Звуковой сигнал квестового радара",           "Quest-Exclusive Alert Sound")
+    fmtCB(r.cbMinimap,     "Показывать круглую кнопку у миникарты",       "Show Round Minimap Button")
+
+    local curIconIdx = (self.db.minimap and self.db.minimap.iconIdx) or 1
+    local icInfo = MINIMAP_ICONS[curIconIdx] or MINIMAP_ICONS[1]
+    r.btnCycleIcon:SetText(string.format("|T%s:14:14:0:0|t %s: |cffffd100%s|r", icInfo.icon, en and "Minimap Icon" or "Иконка миникарты", en and icInfo.nameEN or icInfo.name))
+
+    r.langHeader:SetText(en and "Interface & Database Language:" or "Язык интерфейса и базы зверей:")
+    local curLang = s.language or "AUTO"
+    for _, b in ipairs(r.langChoiceBtns) do
+        b:SetText(en and b.lc.en or b.lc.ru)
+        b:SetActiveTab(curLang == b.langID)
+    end
+
+    r.slashHintFS:SetText(en
+        and "|cffffd100Quick Commands:|r\n• |cff00ff96/bc|r — Open Wardrobe   • |cff00ff96/bc settings|r — Settings\n• |cff00ff96/bc arrow|r — Toggle / Preview 3D Arrow\n• |cff00ff96Shift + LMB on Arrow|r — Cycle spawn points"
+        or "|cffffd100Быстрые команды:|r\n• |cff00ff96/bc|r — Гардероб зверей   • |cff00ff96/bc settings|r — Настройки\n• |cff00ff96/bc arrow|r — Тест / переключение 3D-стрелки\n• |cff00ff96Shift + ЛКМ по стрелке|r — След. точка спавна")
+
+    r.btnTestAlert:SetText(en and "Test Quest Banner" or "Тест баннера квеста")
+    r.btnRescanStables:SetText(en and "Rescan Stables" or "Сканировать стойла")
+end
+
+function addon:RegisterBlizzardOptions()
+    if self.blizzOptionsRegistered or not _G.Settings or not _G.Settings.RegisterCanvasLayoutCategory then return end
+    self.blizzOptionsRegistered = true
+
+    local panel = CreateFrame("Frame", "BeastCollectorBlizzOptionsPanel", UIParent)
+    panel.name = "BeastCollector"
+
+    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText("|cff00ff96Beast|r|cffffaa00Collector|r |cff888888v1.1.1|r")
+
+    local desc = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
+    desc:SetWidth(560)
+    desc:SetJustifyH("LEFT")
+    desc:SetText("3D Hunter Pet Model Wardrobe (61 Families, 2,635 Looks, 11 Taming Tomes, Quest-Exclusive Radar & Customizable [BC] 3D Navigator Arrow).")
+
+    local openSettingsBtn = CreateWardrobeButton(panel, 260, 30, "|TInterface\\Buttons\\UI-OptionsButton:14:14:0:0|t Открыть настройки BeastCollector", true)
+    openSettingsBtn:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -18)
+    openSettingsBtn:SetScript("OnClick", function()
+        if _G.HideUIPanel and _G.SettingsPanel and _G.SettingsPanel:IsShown() then
+            pcall(HideUIPanel, _G.SettingsPanel)
+        end
+        addon:OpenSettingsInUI()
+    end)
+
+    local previewArrowBtn = CreateWardrobeButton(panel, 220, 30, "Показать / Сбросить 3D-стрелку [BC]", false)
+    previewArrowBtn:SetPoint("LEFT", openSettingsBtn, "RIGHT", 10, 0)
+    previewArrowBtn:SetScript("OnClick", function()
+        if addon.ResetArrowPosition then
+            addon:ResetArrowPosition(true)
+        end
+    end)
+
+    local ok, category = pcall(Settings.RegisterCanvasLayoutCategory, panel, "BeastCollector")
+    if ok and category and Settings.RegisterAddOnCategory then
+        pcall(Settings.RegisterAddOnCategory, category)
+        self.blizzSettingsCategory = category
+    end
+end
+
+function addon:OpenSettingsInUI()
+    if not ui.mainFrame then
+        self:InitUI()
+    end
+    ui.viewMode = "SETTINGS"
+    ui.mainFrame:Show()
+    self:RefreshUI()
+end
+
 function addon:RefreshUI()
     if not ui.mainFrame or not ui.mainFrame:IsShown() then return end
 
     local isEN = self:IsEnglish()
+    local isSettingsMode = (ui.viewMode == "SETTINGS")
     local isTomesMode = (ui.viewMode == "TOMES")
-    ui.tabAllModels:SetActiveTab(not isTomesMode and not ui.onlyUncollected)
-    ui.tabMissing:SetActiveTab(not isTomesMode and ui.onlyUncollected)
+    ui.tabAllModels:SetActiveTab(not isSettingsMode and not isTomesMode and not ui.onlyUncollected)
+    ui.tabMissing:SetActiveTab(not isSettingsMode and not isTomesMode and ui.onlyUncollected)
     if ui.tabTomes then
         ui.tabTomes:SetActiveTab(isTomesMode)
     end
+    if ui.settingsBtn then
+        ui.settingsBtn:SetActiveTab(isSettingsMode)
+        ui.settingsBtn:SetText("|TInterface\\Buttons\\UI-OptionsButton:13:13:0:0|t " .. self:L("SETTINGS_BTN_LABEL"))
+    end
     if ui.langBtn then
         ui.langBtn:SetText(self:L("LANG_BTN_LABEL"))
+    end
+
+    if isSettingsMode then
+        ui.winTitle:SetText("|cffffd100" .. self:L("TITLE_SETTINGS_TAB") .. "|r")
+        ui.portraitIcon:SetTexture("Interface\\ICONS\\Ability_Hunter_BeastTaming")
+        local colAll, totAll = self:GetCollectionProgress("ALL", "ALL")
+        ui.progBar:SetMinMaxValues(0, math.max(1, totAll))
+        ui.progBar:SetValue(colAll)
+        ui.progText:SetText(string.format("%d / %d", colAll, totAll))
+
+        if ui.filterBar then ui.filterBar:Hide() end
+        if ui.gridContainer then ui.gridContainer:Hide() end
+        if ui.pageBar then ui.pageBar:Hide() end
+        if ui.sideDock then ui.sideDock:Hide() end
+        if ui.settingsPanel then
+            ui.settingsPanel:Show()
+            self:RefreshSettingsPanel()
+        end
+        return
+    else
+        if ui.settingsPanel then ui.settingsPanel:Hide() end
+        if ui.filterBar then ui.filterBar:Show() end
+        if ui.gridContainer then ui.gridContainer:Show() end
+        if ui.pageBar then ui.pageBar:Show() end
     end
 
     self:RefreshFamilyStrip()
@@ -3098,6 +3649,23 @@ SlashCmdList["BEASTCOLLECTOR"] = function(msg)
         local testBeast = (addon.BeastByNpcID and addon.BeastByNpcID[255847]) or (addon.Beasts and addon.Beasts[1])
         if testBeast and addon.TriggerQuestBeastAlert then
             addon:TriggerQuestBeastAlert(testBeast, addon:GetBeastName(testBeast), true)
+        end
+    elseif cmd == "settings" or cmd == "config" or cmd == "options" then
+        addon:OpenSettingsInUI()
+    elseif cmd == "arrow" or cmd == "arrow reset" then
+        if cmd == "arrow reset" then
+            if addon.ResetArrowPosition then addon:ResetArrowPosition(true) end
+        elseif addon.db and addon.db.settings then
+            if addon.db.settings.show3DArrow == false then
+                addon.db.settings.show3DArrow = true
+                if addon.ShowArrowDemo then addon:ShowArrowDemo(8.0) end
+                print(addon:IsEnglish()
+                    and "|cff00ff96[BeastCollector]|r 3D Navigator Arrow enabled."
+                    or "|cff00ff96[BeastCollector]|r 3D-стрелка навигатора включена.")
+            else
+                if addon.ShowArrowDemo then addon:ShowArrowDemo(8.0) end
+            end
+            if addon.RefreshSettingsPanel then addon:RefreshSettingsPanel() end
         end
     elseif cmd == "minimap" or cmd == "mm" then
         if addon.db and addon.db.minimap then

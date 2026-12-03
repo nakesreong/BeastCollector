@@ -26,5 +26,6 @@ Libs\HunterPetsDB-1.0\HunterPetsDB-1.0.lua
 
 Locales.lua
 BeastDB.lua
+Arrow.lua
 Core.lua
 UI.lua

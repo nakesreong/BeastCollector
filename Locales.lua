@@ -109,8 +109,8 @@ local Locales = {
         DOCK_SCOPE_CHAR         = "|cffffaa00На персонажа|r",
 
         -- Кнопки бокового досье
-        BTN_NAV_BEAST           = " Проложить путь к зверю (TomTom + Карта)",
-        BTN_NAV_TOME            = " Проложить маршрут за книгой (TomTom + Карта)",
+        BTN_NAV_BEAST           = " Проложить путь к зверю (3D-стрелка + Карта)",
+        BTN_NAV_TOME            = " Проложить маршрут за книгой (3D-стрелка + Карта)",
         BTN_SHOW_MAP            = "На карте",
         BTN_MARK_COLLECTED      = " Отметить своим",
         BTN_UNMARK              = "Снять отметку",
@@ -217,6 +217,23 @@ local Locales = {
         ALERT_TT_DESC           = "Этот зверь существует только внутри квестовой фазы или сценария и ещё НЕ собран в твоей коллекции!",
         ALERT_TT_CLICK_HINT     = "|cff00ff96ЛКМ:|r Открыть досье зверя   |cffaaaaaaПКМ:|r Скрыть баннер",
         CHAT_QUEST_ALERT_FMT    = "|cffff6600[BeastCollector — Эксклюзив квеста!]|r Рядом |cffffd100%s|r (%s) — этой модели ещё нет в твоих стойлах! Обязательно приручи ДО сдачи квеста!",
+
+        -- 3D-стрелка навигатора [BC] и вкладка Настроек
+        TITLE_SETTINGS_TAB      = "Звери охотника — Настройки и 3D-навигатор",
+        SETTINGS_BTN_LABEL      = "Настройки",
+        SETTINGS_BTN_TT_TITLE   = "Настройки BeastCollector и 3D-стрелки",
+        SETTINGS_BTN_TT_DESC    = "Настроить 3D-стрелку навигатора [BC], совместимость с TomTom, тултипы зверей, радар квестовых эксклюзивов и кнопку у миникарты.",
+        ARROW_TT_HEADER         = "|cff00ff96Beast|r|cffffaa00Collector|r |cff888888— 3D-Навигатор|r",
+        ARROW_TT_DRAG           = "|cff88ccffЛКМ (зажать):|r Переместить стрелку",
+        ARROW_TT_LOCKED         = "|cffaaaaaaПозиция стрелки закреплена в настройках|r",
+        ARROW_TT_SCALE_FMT      = "|cff88ccffCtrl + Колёсико:|r Масштаб (%d%%)",
+        ARROW_TT_NEXT_SPAWN_FMT = "|cff00ff96Shift + ЛКМ:|r След. точка спавна (%d/%d)",
+        ARROW_TT_CLEAR          = "|cffff8888ПКМ:|r Сбросить маршрут и метку",
+        ARROW_YD_SUFFIX         = "м",
+        ARROW_SEC_SUFFIX        = "с",
+        ARROW_ARRIVED           = "Прибытие!",
+        ARROW_DEMO_TITLE        = "Тест 3D-стрелки",
+        ARROW_DEMO_SUB          = "Потяни ЛКМ • ПКМ скрыть",
     },
 
     enUS = {
@@ -321,8 +338,8 @@ local Locales = {
         DOCK_SCOPE_CHAR         = "|cffffaa00Character-Specific|r",
 
         -- Side Dock Buttons
-        BTN_NAV_BEAST           = " Plot Route to Beast (TomTom + Map)",
-        BTN_NAV_TOME            = " Plot Route to Tome (TomTom + Map)",
+        BTN_NAV_BEAST           = " Plot Route to Beast (3D Arrow + Map)",
+        BTN_NAV_TOME            = " Plot Route to Tome (3D Arrow + Map)",
         BTN_SHOW_MAP            = "On Map",
         BTN_MARK_COLLECTED      = " Mark Owned",
         BTN_UNMARK              = "Unmark",
@@ -429,6 +446,23 @@ local Locales = {
         ALERT_TT_DESC           = "This beast only exists inside a quest phase or scenario and is NOT in your collection yet!",
         ALERT_TT_CLICK_HINT     = "|cff00ff96Left-Click:|r Open Beast Dossier   |cffaaaaaaRight-Click:|r Dismiss",
         CHAT_QUEST_ALERT_FMT    = "|cffff6600[BeastCollector — Quest Exclusive!]|r |cffffd100%s|r (%s) spotted nearby — missing from your stables! Tame BEFORE turning in the quest!",
+
+        -- 3D Navigator Arrow [BC] & Settings View
+        TITLE_SETTINGS_TAB      = "Hunter Pets — Settings & 3D Navigator",
+        SETTINGS_BTN_LABEL      = "Settings",
+        SETTINGS_BTN_TT_TITLE   = "BeastCollector & 3D Arrow Settings",
+        SETTINGS_BTN_TT_DESC    = "Customize the [BC] 3D Navigator Arrow, TomTom coexistence mode, unit tooltips, quest-exclusive alert banner, and minimap button.",
+        ARROW_TT_HEADER         = "|cff00ff96Beast|r|cffffaa00Collector|r |cff888888— 3D Navigator|r",
+        ARROW_TT_DRAG           = "|cff88ccffLeft-Drag:|r Move arrow anywhere",
+        ARROW_TT_LOCKED         = "|cffaaaaaaArrow position is locked in Settings|r",
+        ARROW_TT_SCALE_FMT      = "|cff88ccffCtrl + Wheel:|r Scale (%d%%)",
+        ARROW_TT_NEXT_SPAWN_FMT = "|cff00ff96Shift + Left-Click:|r Next spawn point (%d/%d)",
+        ARROW_TT_CLEAR          = "|cffff8888Right-Click:|r Clear route & map pin",
+        ARROW_YD_SUFFIX         = "yd",
+        ARROW_SEC_SUFFIX        = "s",
+        ARROW_ARRIVED           = "Arrived!",
+        ARROW_DEMO_TITLE        = "3D Arrow Preview",
+        ARROW_DEMO_SUB          = "Drag to move • RMB hide",
     },
 
     deDE = {
