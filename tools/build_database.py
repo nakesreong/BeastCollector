@@ -880,6 +880,68 @@ CURATED_BY_NPC = {
         "respawn": "Повторяемый соло-инстанс (ротация раз в 2 недели в Лесах Вечной Песни)",
         "howTo": "Секретный рарник внутри повторяемой «Ритуальной площадки: Лагерь Темного Клина» (Ritual Site: Daggerspine Point) на побережье Лесов Вечной Песни (инстанс активен по ротации раз в 2 недели).\n\nВнутри сценария беги вдоль пляжа и кликай по кучкам водорослей «Выброшенная на берег ламинария» (Washed-Up Kelp, 1–2 кучки за заход): с шансом вместо обычного треша из водорослей вылезет приручаемый Тронутый Бездной морской варан (с него также падает одноимённый маунт!). Если не прокнул — можно выйти, сбросить инстанс и зайти снова!",
     },
+    246051: {
+        "name": "Alloyed Voidcrawler (Бирюзовый в ошейнике)",
+        "subTitle": "Жилистый прыгуана (Бирюзовый в ошейнике)",
+        "rarity": "COMMON",
+        "displayID": 114541,
+        "mapID": 2444,
+        "zone": "Зубец убийцы (Буря Бездны)",
+        "zoneEN": "Slayer's Rise (Voidstorm)",
+        "coords": [
+            (43.8, 75.0, "Кровавые равнины (карта Зубец убийцы #2444)"),
+            (45.0, 78.0, "Кровавые равнины (Зубец убийцы)"),
+            (46.8, 75.6, "Кровавые равнины (Зубец убийцы)"),
+            (48.2, 79.6, "Кровавые равнины (Зубец убийцы)"),
+            (50.4, 73.4, "Кровавые равнины (Зубец убийцы)"),
+        ],
+        "howTo": "Обитает на севере Бури Бездны — на отдельной подкарте PvP-зоны «Зубец убийцы» (Slayer's Rise, карта #2444), в её южной части «Кровавые равнины» (The Bloodplains, координаты 43.8, 75.0 — 52.0, 80.0 именно по карте Зубца убийцы!).\n\nЕдинственный в игре бирюзовый жилистый прыгуана, сохраняющий металлический ошейник и кандалы после приручения. Связан с побочной цепочкой заданий «Теневые марионетки» (Shadow Puppets -> квест «Cut Her Strings»).",
+    },
+}
+
+CURATED_BY_LOOK_ID = {
+    "windserpent3_green": {
+        "npcID": 256845,
+        "name": "Coiling Harrier (Зелёный)",
+        "nameEN": "Coiling Harrier (Green)",
+        "subTitle": "Skyfang Wind Serpents — Green Skyfang",
+        "subTitleEN": "Skyfang Wind Serpents — Green Skyfang",
+        "mapID": 2437,
+        "zone": "Зул'Аман (Утёсы Сухокожих / Атал'Аман)",
+        "zoneEN": "Zul'Aman (Witherbark Bluffs / Atal'Aman)",
+        "coords": [
+            (38.1, 26.8, "Coiling Harrier (Утёсы Сухокожих, Зул'Аман — в открытом мире без Валиры!)"),
+            (39.5, 19.7, "Coiling Harrier (Утёсы Сухокожих, Зул'Аман)"),
+        ],
+    },
+    "windserpent3_purple": {
+        "npcID": 256845,
+        "name": "Coiling Harrier (Синий-Фиолетовый)",
+        "nameEN": "Coiling Harrier (Blue-Purple)",
+        "subTitle": "Skyfang Wind Serpents — Blue-Purple Skyfang",
+        "subTitleEN": "Skyfang Wind Serpents — Blue-Purple Skyfang",
+        "mapID": 2437,
+        "zone": "Зул'Аман (Утёсы Сухокожих / Атал'Аман)",
+        "zoneEN": "Zul'Aman (Witherbark Bluffs / Atal'Aman)",
+        "coords": [
+            (38.1, 26.8, "Coiling Harrier (Утёсы Сухокожих, Зул'Аман — в открытом мире без Валиры!)"),
+            (39.5, 19.7, "Coiling Harrier (Утёсы Сухокожих, Зул'Аман)"),
+        ],
+    },
+    "windserpent3_white": {
+        "npcID": 256845,
+        "name": "Coiling Harrier (Серый и Бордовый)",
+        "nameEN": "Coiling Harrier (Grey & Maroon)",
+        "subTitle": "Skyfang Wind Serpents — Grey & Maroon Skyfang",
+        "subTitleEN": "Skyfang Wind Serpents — Grey & Maroon Skyfang",
+        "mapID": 2437,
+        "zone": "Зул'Аман (Утёсы Сухокожих / Атал'Аман)",
+        "zoneEN": "Zul'Aman (Witherbark Bluffs / Atal'Aman)",
+        "coords": [
+            (38.1, 26.8, "Coiling Harrier (Утёсы Сухокожих, Зул'Аман — в открытом мире без Валиры!)"),
+            (39.5, 19.7, "Coiling Harrier (Утёсы Сухокожих, Зул'Аман)"),
+        ],
+    },
 }
 
 # ============================================================================
@@ -892,6 +954,7 @@ COLOR_WORDS_RU = {
     "Gray": "Серый", "Gold": "Золотой", "Golden": "Золотистый", "Silver": "Серебристый",
     "Bronze": "Бронзовый", "Copper": "Медный", "Teal": "Бирюзовый", "Cyan": "Голубой",
     "Aqua": "Аквамариновый", "Azure": "Лазурный", "Crimson": "Багровый", "Scarlet": "Алый",
+    "Maroon": "Бордовый", "Collared": "В ошейнике", "Barnacled": "В ракушках", "Ice": "Ледяной",
     "Indigo": "Индиго", "Jade": "Нефритовый", "Emerald": "Изумрудный", "Ruby": "Рубиновый",
     "Sapphire": "Сапфировый", "Amber": "Янтарный", "Obsidian": "Обсидиановый",
     "Onyx": "Ониксовый", "Ivory": "Костяной", "Tan": "Песочный", "Beige": "Бежевый",
@@ -1052,6 +1115,7 @@ CURATED_EN_BY_NPC = {
     29033: ("Spirit of Atha", "Ghostly White Hydra (Quest 'A Cleansing Song' Exclusive!)", "Summoned with chime during quest 'A Cleansing Song'", "WARNING — QUEST-PHASE EXCLUSIVE! Translucent white hydra at Bittertide Lake (Sholazar Basin). Summoned ONLY during the Oracles quest 'A Cleansing Song'. Tame it before turning in the quest!"),
     39149: ("Sarinexx", "Striped Purple Silithid (Gadgetzan Thunderdrome Quest Exclusive!)", "Only during quest 'Thunderdrome: Sarinexx!'", "WARNING — QUEST-PHASE EXCLUSIVE! Unique striped purple silithid reaver that spawns ONLY once inside the Gadgetzan cage during 'Thunderdrome: Sarinexx!'. Tame it in the arena BEFORE completing the quest!"),
     263617: ("Void-Touched Snapdragon", "Void-Touched Snapdragon (Ritual Site: Daggerspine Point)", "Repeatable solo instance (bi-weekly rotation in Eversong Woods)", "Secret rare inside the repeatable 'Ritual Site: Daggerspine Point' solo instance on the coast of Eversong Woods (active on a bi-weekly rotation).\n\nInside the instance, check the beach for piles of 'Washed-Up Kelp' (1–2 piles per run): interacting with the kelp has a chance to spawn the tameable Void-Touched Snapdragon (which also drops the mount of the same name!). If it does not spawn, exit, reset the instance, and try again!"),
+    246051: ("Alloyed Voidcrawler (Collared Turquoise)", "Wiry Warp Stalkers (Collared Turquoise)", None, "Found in northern Voidstorm on the separate 'Slayer's Rise' sub-map (#2444), specifically in its southern 'The Bloodplains' area (coordinates 43.8, 75.0 – 52.0, 80.0 on the Slayer's Rise map).\n\nThe only turquoise Wiry Warp Stalker in the game that retains its metal collar and cuffs after taming. Associated with the 'Shadow Puppets' side questline ('Cut Her Strings')."),
 }
 
 
@@ -1138,6 +1202,22 @@ def load_creature_db():
             d1 = int(r["DisplayID_1"]) if r["DisplayID_1"] else 0
             if d0 > 0 and d1 == 0:
                 creature_disp[cid] = d0
+
+    ru_fallbacks = {
+        257514: "Панголин-собиратель", 257513: "Панголин-собиратель",
+        257512: "Панголин-собиратель", 257511: "Панголин-собиратель",
+        257508: "Молодой панголин", 257507: "Молодой панголин", 257506: "Молодой панголин",
+        237959: "Детеныш панголина", 252526: "Запряженный панголин",
+        255022: "Чудовищный панголин", 253993: "Чешуйчатый когтескреб",
+        237958: "Святилищный панголин",
+        257518: "Территориальный панголин", 257517: "Территориальный панголин",
+        257516: "Территориальный панголин", 257515: "Территориальный панголин",
+        257942: "Беззаботный панголин", 259960: "Встревоженный панголин",
+        237960: "Панголин-матриарх",
+    }
+    for cid, rname in ru_fallbacks.items():
+        if cid not in creature_ru_name:
+            creature_ru_name[cid] = rname
 
     with open(os.path.join(CACHE_DIR, "CreatureDisplayDB_retail_db_general.lua"), encoding="utf-8") as f:
         for line in f:
@@ -1324,11 +1404,20 @@ def parse_petopia_gallery(uimap_ru, uimap_en, resolve_zone, creature_ru_name, cr
 
         best_npc = max(npc_rows, key=score_npc)
         primary_nid = best_npc["id"]
-        curated = CURATED_BY_NPC.get(primary_nid)
+        look_curated = CURATED_BY_LOOK_ID.get(item["look_id"])
+        if look_curated and "npcID" in look_curated:
+            primary_nid = look_curated["npcID"]
+            for r in npc_rows:
+                if r["id"] == primary_nid:
+                    best_npc = r
+                    break
+        curated = look_curated or CURATED_BY_NPC.get(primary_nid)
         curated_en = CURATED_EN_BY_NPC.get(primary_nid)
 
-        # Verified 1-to-1 DisplayID only
-        verified_disp = creature_disp.get(primary_nid) if npc_look_count[primary_nid] == 1 else None
+        # Verified 1-to-1 DisplayID only (unless explicitly curated)
+        verified_disp = (curated and curated.get("displayID")) or (
+            creature_disp.get(primary_nid) if npc_look_count[primary_nid] == 1 else None
+        )
 
         quest_zone_re = re.compile(
             r"quest phase|quest scenario|quest instance|intro quest phase|recruitment phase|"
@@ -1340,14 +1429,16 @@ def parse_petopia_gallery(uimap_ru, uimap_en, resolve_zone, creature_ru_name, cr
             30423, 29033, 39149, 60131, 21470, 18707, 21423,
             17556, 16874, 103563, 138540,
         }
-        quest_only = bool(
-            (curated and curated.get("questOnly"))
-            or (primary_nid in quest_only_nids)
-            or all(
-                quest_zone_re.search(r["zone_en"]) or "Paint-Crazed" in r["name_en"] or (r["id"] in quest_only_nids)
-                for r in npc_rows
+        if curated and "questOnly" in curated:
+            quest_only = bool(curated["questOnly"])
+        else:
+            quest_only = bool(
+                (primary_nid in quest_only_nids)
+                or all(
+                    quest_zone_re.search(r["zone_en"]) or "Paint-Crazed" in r["name_en"] or (r["id"] in quest_only_nids)
+                    for r in npc_rows
+                )
             )
-        )
 
         # Determine rarity badge
         if curated and "rarity" in curated:
@@ -1378,8 +1469,8 @@ def parse_petopia_gallery(uimap_ru, uimap_en, resolve_zone, creature_ru_name, cr
 
         if curated and "mapID" in curated:
             map_id = curated["mapID"]
-            zone_ru = uimap_ru.get(map_id, best_npc["zone_en"])
-            zone_en = uimap_en.get(map_id, best_npc["zone_en"])
+            zone_ru = curated.get("zone") or uimap_ru.get(map_id, best_npc["zone_en"])
+            zone_en = curated.get("zoneEN") or uimap_en.get(map_id, best_npc["zone_en"])
             coords = list(curated.get("coords", []))
         elif ghp_info:
             map_id = ghp_info["zoneID"]
@@ -1407,8 +1498,8 @@ def parse_petopia_gallery(uimap_ru, uimap_en, resolve_zone, creature_ru_name, cr
         if curated:
             b_name = curated["name"]
             b_sub = curated["subTitle"]
-            b_name_en = curated_en[0] if curated_en else primary_name_en
-            b_sub_en = curated_en[1] if curated_en else f"{item['model_en']} ({color_en})"
+            b_name_en = curated.get("nameEN") or (curated_en[0] if curated_en else primary_name_en)
+            b_sub_en = curated.get("subTitleEN") or (curated_en[1] if curated_en else f"{item['model_en']} ({color_en})")
         elif len(npc_rows) == 1 or best_npc["is_rare"] or best_npc["is_boss"]:
             b_name = primary_name_display
             b_sub = f"{item['model_en']} ({color_ru})"
@@ -1503,7 +1594,7 @@ def write_outputs(beasts):
         "-- Sources: Petopia Gallery + Blizzard Wago DB2 + CreatureDisplayDB + GHP",
         "-- DO NOT EDIT MANUALLY — Run `python tools/build_database.py` to update.",
         "-- ============================================================================",
-        'local MAJOR, MINOR = "HunterPetsDB-1.0", 3',
+        'local MAJOR, MINOR = "HunterPetsDB-1.0", 4',
         "local LibStub = _G.LibStub",
         "local DB = LibStub and LibStub:NewLibrary(MAJOR, MINOR) or {}",
         "_G.HunterPetsDB = DB",

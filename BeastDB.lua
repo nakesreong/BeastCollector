@@ -551,6 +551,9 @@ addon.ModelGroupRuNames = {
     ["Kodos"]                    = "Кодо",
     ["Thunder Lizards"]          = "Громозавр",
     ["Primal Thunder Lizards"]   = "Изначальный громозавр",
+    ["Classic Armoured Worgs"]   = "Бронированный ворг",
+    ["Saddled Worgs"]            = "Оседланный ворг",
+    ["Cosmic Worms"]             = "Космический червь (К'ареш / Буря Бездны)",
 }
 
 addon.Families = HunterPetsDB.Families or {}
