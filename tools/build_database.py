@@ -1594,7 +1594,7 @@ def write_outputs(beasts):
         "-- Sources: Petopia Gallery + Blizzard Wago DB2 + CreatureDisplayDB + GHP",
         "-- DO NOT EDIT MANUALLY — Run `python tools/build_database.py` to update.",
         "-- ============================================================================",
-        'local MAJOR, MINOR = "HunterPetsDB-1.0", 4',
+        'local MAJOR, MINOR = "HunterPetsDB-1.0", 5',
         "local LibStub = _G.LibStub",
         "local DB = LibStub and LibStub:NewLibrary(MAJOR, MINOR) or {}",
         "_G.HunterPetsDB = DB",
