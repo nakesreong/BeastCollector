@@ -29,6 +29,14 @@ local ICON_PIN    = "|TInterface\\ICONS\\Ability_Spy:14:14:0:0|t"
 local ICON_CB_ON  = "|TInterface\\Buttons\\UI-CheckBox-Check:14:14:0:0|t "
 local ICON_CB_OFF = "|TInterface\\Buttons\\UI-CheckBox-Up:14:14:0:0|t "
 
+local MINIMAP_ICONS = {
+    { icon = "Interface\\ICONS\\Ability_Hunter_BeastTaming",  name = "Приручение зверя",               nameEN = "Tame Beast" },
+    { icon = "Interface\\ICONS\\Ability_Hunter_BeastMastery", name = "Повелитель зверей",              nameEN = "Beast Mastery" },
+    { icon = "Interface\\ICONS\\Ability_Hunter_BeastCall",    name = "Призыв питомца (Охотничий рог)", nameEN = "Call Pet (Hunter Horn)" },
+    { icon = "Interface\\ICONS\\Ability_Tracking",            name = "Выслеживание зверей",            nameEN = "Track Beasts" },
+    { icon = "Interface\\ICONS\\INV_Misc_MonsterClaw_04",     name = "Коготь хищника",                 nameEN = "Predator Claw" },
+}
+
 local ui = {
     viewMode = "BEASTS", -- "BEASTS" или "TOMES"
     selectedSpec = "ALL",
@@ -3411,14 +3419,6 @@ function addon:HookCollectionsJournal()
         end)
     end
 end
-
-local MINIMAP_ICONS = {
-    { icon = "Interface\\ICONS\\Ability_Hunter_BeastTaming",  name = "Приручение зверя",               nameEN = "Tame Beast" },
-    { icon = "Interface\\ICONS\\Ability_Hunter_BeastMastery", name = "Повелитель зверей",              nameEN = "Beast Mastery" },
-    { icon = "Interface\\ICONS\\Ability_Hunter_BeastCall",    name = "Призыв питомца (Охотничий рог)", nameEN = "Call Pet (Hunter Horn)" },
-    { icon = "Interface\\ICONS\\Ability_Tracking",            name = "Выслеживание зверей",            nameEN = "Track Beasts" },
-    { icon = "Interface\\ICONS\\INV_Misc_MonsterClaw_04",     name = "Коготь хищника",                 nameEN = "Predator Claw" },
-}
 
 local function PositionRoundMinimapButton(btn, angleDeg)
     local mm = _G.Minimap
