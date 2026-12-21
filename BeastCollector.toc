@@ -1,4 +1,4 @@
-## Interface: 120107, 120105, 120001, 110207
+## Interface: 120107, 120105, 120100, 120001, 110207
 ## Title: |cff00ff96Beast|r|cffffaa00Collector|r
 ## Notes: 3D Hunter Pet Model Wardrobe, 61-Family Encyclopedia, Taming Tomes Tracker, Quest-Exclusive Radar & Portal Route Navigator (2,635 looks)
 ## Notes-ruRU: Коллекция 3D-моделей зверей охотника в стиле Гардероба (61 семейство, 2635 моделей, фолианты, радар эксклюзивов квестов, тултипы и навигация)

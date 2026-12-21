@@ -989,13 +989,37 @@ def lua_escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "")
 
 
-def ensure_cache_files(force_fetch: bool = False):
+def detect_live_build(default_build: str = "12.1.7.71586") -> str:
+    build_info = r"C:\Program Files (x86)\World of Warcraft\.build.info"
+    if os.path.exists(build_info):
+        try:
+            with open(build_info, "r", encoding="utf-8", errors="replace") as f:
+                lines = [l.strip() for l in f if l.strip()]
+            if len(lines) >= 2:
+                headers = [h.split("!")[0] for h in lines[0].split("|")]
+                ver_idx = headers.index("Version") if "Version" in headers else -1
+                if ver_idx >= 0:
+                    for row in lines[1:]:
+                        cols = row.split("|")
+                        if len(cols) > ver_idx and re.match(r"^\d+\.\d+\.\d+\.\d+$", cols[ver_idx]):
+                            return cols[ver_idx]
+        except Exception:
+            pass
+    return default_build
+
+
+def ensure_cache_files(force_fetch: bool = False, build: str = None):
     os.makedirs(CACHE_DIR, exist_ok=True)
+    target_build = build or detect_live_build()
     for fname, url in UPSTREAM_SOURCES.items():
         fpath = os.path.join(CACHE_DIR, fname)
         if force_fetch or not os.path.exists(fpath) or os.path.getsize(fpath) == 0:
-            print(f"[fetch] Downloading {fname} from {url} ...")
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (BeastCollector Builder)"})
+            full_url = url
+            if "wago.tools/db2/" in url:
+                sep = "&" if "?" in url else "?"
+                full_url = f"{url}{sep}build={target_build}"
+            print(f"[fetch] Downloading {fname} from {full_url} ...")
+            req = urllib.request.Request(full_url, headers={"User-Agent": "Mozilla/5.0 (BeastCollector Builder)"})
             with urllib.request.urlopen(req, timeout=90) as resp, open(fpath, "wb") as out:
                 data = resp.read()
                 out.write(data)
@@ -1594,7 +1618,7 @@ def write_outputs(beasts):
         "-- Sources: Petopia Gallery + Blizzard Wago DB2 + CreatureDisplayDB + GHP",
         "-- DO NOT EDIT MANUALLY — Run `python tools/build_database.py` to update.",
         "-- ============================================================================",
-        'local MAJOR, MINOR = "HunterPetsDB-1.0", 5',
+        'local MAJOR, MINOR = "HunterPetsDB-1.0", 6',
         "local LibStub = _G.LibStub",
         "local DB = LibStub and LibStub:NewLibrary(MAJOR, MINOR) or {}",
         "_G.HunterPetsDB = DB",
@@ -1664,9 +1688,10 @@ def write_outputs(beasts):
 def main():
     parser = argparse.ArgumentParser(description="Build BeastCollector HunterPetsDB-1.0 database.")
     parser.add_argument("--fetch", action="store_true", help="Re-download upstream data sources into tools/_cache/")
+    parser.add_argument("--build", type=str, default=None, help="Pin Wago DB2 downloads to a specific retail build (default: auto-detect from .build.info)")
     args = parser.parse_args()
 
-    ensure_cache_files(force_fetch=args.fetch)
+    ensure_cache_files(force_fetch=args.fetch, build=args.build)
     print("[1/4] Loading Blizzard UiMap DB2 tables (enUS + ruRU)...")
     uimap_ru, uimap_en, resolve_zone = load_uimap_lookup()
 
