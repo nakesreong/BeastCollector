@@ -3041,7 +3041,7 @@ function addon:RegisterBlizzardOptions()
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("|cff00ff96Beast|r|cffffaa00Collector|r |cff888888v1.1.2|r")
+    title:SetText("|cff00ff96Beast|r|cffffaa00Collector|r |cff888888v1.1.3|r")
 
     local desc = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)

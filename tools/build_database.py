@@ -1184,9 +1184,66 @@ def load_uimap_lookup():
     for k, v in aliases.items():
         uimap_en_to_id[k] = v
 
+    # External mapID + entrance coordinates for Raid / Dungeon / Scenario tameable beasts
+    instance_entrances = {
+        "throne of thunder": (504, 63.6, 32.2, "Престол Гроз (Остров Грома)", "Throne of Thunder (Isle of Thunder)"),
+        "ruins of ahn'qiraj": (81, 36.1, 93.8, "Руины Ан'Киража (Силитус)", "Ruins of Ahn'Qiraj (Silithus)"),
+        "ahn'qiraj temple": (81, 29.0, 92.6, "Храм Ан'Киража (Силитус)", "Temple of Ahn'Qiraj (Silithus)"),
+        "temple of ahn'qiraj": (81, 29.0, 92.6, "Храм Ан'Киража (Силитус)", "Temple of Ahn'Qiraj (Silithus)"),
+        "ulduar": (120, 41.6, 17.8, "Ульдуар (Грозовая Гряда)", "Ulduar (The Storm Peaks)"),
+        "blackrock foundry": (543, 51.5, 27.2, "Литейная клана Чёрной Горы (Горгронд)", "Blackrock Foundry (Gorgrond)"),
+        "end time": (71, 63.2, 50.2, "Конец Времён (Пещеры Времени)", "End Time (Caverns of Time)"),
+        "zul'gurub": (50, 72.0, 32.9, "Зул'Гуруб (Северная Тернистая долина)", "Zul'Gurub (Northern Stranglethorn)"),
+        "coilfang: the underbog": (102, 54.2, 34.4, "Нижетопь (Зангартопь)", "Coilfang: The Underbog (Zangarmarsh)"),
+        "the deadmines": (52, 42.6, 71.8, "Мёртвые копи (Западный край)", "The Deadmines (Westfall)"),
+        "temple of sethraliss": (864, 52.0, 24.8, "Храм Сетралисс (Вол'дун)", "Temple of Sethraliss (Vol'dun)"),
+        "the nighthold": (680, 44.1, 59.8, "Цитадель Ночи (Сурамар)", "The Nighthold (Suramar)"),
+        "operation: mechagon": (1462, 73.1, 36.3, "Операция «Мехагон» (Остров Мехагон)", "Operation: Mechagon (Mechagon Island)"),
+        "the under junk, operation: mechagon": (1462, 73.1, 36.3, "Операция «Мехагон» (Остров Мехагон)", "Operation: Mechagon (Mechagon Island)"),
+        "siege of orgrimmar": (390, 74.0, 42.0, "Осада Оргриммара (Вечноцветущий дол)", "Siege of Orgrimmar (Vale of Eternal Blossoms)"),
+        "gnomeregan": (27, 31.3, 37.9, "Гномреган (Дун Морог)", "Gnomeregan (Dun Morogh)"),
+        "upper blackrock spire": (36, 29.0, 37.5, "Верхняя часть пика Чёрной горы (Пылающие степи)", "Upper Blackrock Spire (Burning Steppes)"),
+        "the necrotic wake": (1533, 40.1, 55.2, "Смертельная тризна (Бастион)", "The Necrotic Wake (Bastion)"),
+        "the stonecore": (207, 47.4, 52.0, "Каменные Недра (Подземье)", "The Stonecore (Deepholm)"),
+        "gate of the setting sun": (390, 15.8, 74.8, "Врата Заходящего Солнца (Вечноцветущий дол)", "Gate of the Setting Sun (Vale of Eternal Blossoms)"),
+        "greenstone village": (371, 47.6, 51.4, "Деревня Зелёной Скалы (Нефритовый лес)", "Greenstone Village (The Jade Forest)"),
+        "torghast, tower of the damned": (1543, 46.2, 41.4, "Торгаст, Башня Проклятых (Утроба)", "Torghast, Tower of the Damned (The Maw)"),
+        "crypt of forgotten kings": (390, 83.2, 29.6, "Гробница Забытых Королей (Вечноцветущий дол)", "Crypt of Forgotten Kings (Vale of Eternal Blossoms)"),
+        "naxxramas": (115, 87.3, 51.0, "Наксрамас (Драконий Погост)", "Naxxramas (Dragonblight)"),
+        "halls of origination": (249, 69.5, 52.4, "Чертоги Созидания (Ульдум)", "Halls of Origination (Uldum)"),
+        "the spiral weave": (2255, 45.1, 19.0, "Спиральное Плетение (Аз-Кахет)", "The Spiral Weave (Azj-Kahet)"),
+        "auchindoun: sethekk halls": (108, 44.9, 65.6, "Сетеккские залы (Лес Террокар)", "Sethekk Halls (Terokkar Forest)"),
+        "battle of dazar'alor": (1165, 38.8, 2.2, "Битва за Дазар'алор (Дазар'алор)", "Battle of Dazar'alor (Dazar'alor)"),
+        "karazhan": (42, 46.9, 74.8, "Каражан (Перевал Мёртвого Ветра)", "Karazhan (Deadwind Pass)"),
+        "uldir": (863, 51.8, 65.2, "Ульдир (Назмир)", "Uldir (Nazmir)"),
+        "aberrus, the shadowed crucible": (2133, 48.2, 12.0, "Аберрий, Затенённое Горнило (Пещера Заралек)", "Aberrus, the Shadowed Crucible (Zaralek Cavern)"),
+        "blackwing descent": (36, 23.2, 26.2, "Твердыня Крыла Тьмы (Пылающие степи)", "Blackwing Descent (Burning Steppes)"),
+        "zul'farrak": (71, 39.2, 21.2, "Зул'Фаррак (Танарис)", "Zul'Farrak (Tanaris)"),
+        "the emerald nightmare": (641, 56.3, 36.8, "Изумрудный Кошмар (Валь'шара)", "The Emerald Nightmare (Val'sharah)"),
+        "neltharus": (2022, 25.6, 56.4, "Нелтарий (Берега Пробуждения)", "Neltharus (The Waking Shores)"),
+        "mogu island progression events": (504, 60.5, 37.3, "Остров Грома (Сценарий)", "Isle of Thunder (Scenario)"),
+        "kings' rest": (862, 37.5, 39.5, "Гробница Королей (Зулдазар)", "Kings' Rest (Zuldazar)"),
+    }
+
+    def resolve_instance_entrance(z_raw: str):
+        if not z_raw:
+            return None
+        first_part = z_raw.split(";")[0].strip()
+        clean = re.sub(r"\s*\([^)]*\)", "", first_part).strip().lower()
+        if clean in instance_entrances:
+            return instance_entrances[clean]
+        if "," in clean:
+            tail = clean.split(",")[-1].strip()
+            if tail in instance_entrances:
+                return instance_entrances[tail]
+        return None
+
     def resolve_zone(z_raw: str):
         if not z_raw:
             return None, "Азерот", "Azeroth"
+        ent = resolve_instance_entrance(z_raw)
+        if ent:
+            return ent[0], ent[3], ent[4]
         first_part = z_raw.split(";")[0].strip()
         clean = re.sub(r"\s*\([^)]*\)", "", first_part).strip()
         candidates = [clean]
@@ -1211,6 +1268,7 @@ def load_uimap_lookup():
             return 862, "Островные экспедиции (BfA)", "Island Expeditions (BfA)"
         return None, clean, clean
 
+    resolve_zone.get_entrance = resolve_instance_entrance
     return uimap_ru, uimap_en, resolve_zone
 
 
@@ -1497,16 +1555,41 @@ def parse_petopia_gallery(uimap_ru, uimap_en, resolve_zone, creature_ru_name, cr
             zone_en = curated.get("zoneEN") or uimap_en.get(map_id, best_npc["zone_en"])
             coords = list(curated.get("coords", []))
         elif ghp_info:
-            map_id = ghp_info["zoneID"]
-            zone_ru = uimap_ru.get(map_id)
-            zone_en = uimap_en.get(map_id)
-            if not zone_ru or not zone_en:
-                _, z_ru_res, z_en_res = resolve_zone(ghp_info["zone_name"])
+            map_id = ghp_info["zoneID"] or None
+            zone_ru = uimap_ru.get(map_id) if map_id else None
+            zone_en = uimap_en.get(map_id) if map_id else None
+            if not map_id or not zone_ru or not zone_en:
+                mid_res, z_ru_res, z_en_res = resolve_zone(ghp_info["zone_name"] or best_npc["zone_en"])
+                if not map_id:
+                    map_id = mid_res
                 zone_ru = zone_ru or z_ru_res
                 zone_en = zone_en or z_en_res
             coords = [(x, y, ghp_info["name"]) for x, y in ghp_info["coords"]]
+            if not coords and hasattr(resolve_zone, "get_entrance"):
+                ent = resolve_zone.get_entrance(ghp_info["zone_name"] or best_npc["zone_en"])
+                if ent:
+                    if not map_id:
+                        map_id = ent[0]
+                    coords = [(ent[1], ent[2], f"{ent[4]} Entrance")]
         else:
             map_id, zone_ru, zone_en = resolve_zone(best_npc["zone_en"])
+            if not coords and hasattr(resolve_zone, "get_entrance"):
+                ent = resolve_zone.get_entrance(best_npc["zone_en"])
+                if ent:
+                    coords = [(ent[1], ent[2], f"{ent[4]} Entrance")]
+
+        if not map_id:
+            mid_res, z_ru_res, z_en_res = resolve_zone(best_npc["zone_en"])
+            if mid_res:
+                map_id = mid_res
+            zone_ru = zone_ru or z_ru_res
+            zone_en = zone_en or z_en_res
+        if not coords and hasattr(resolve_zone, "get_entrance"):
+            ent = resolve_zone.get_entrance(best_npc["zone_en"])
+            if ent:
+                if not map_id:
+                    map_id = ent[0]
+                coords = [(ent[1], ent[2], f"{ent[4]} Entrance")]
 
         if not zone_ru or not zone_en:
             _, z_ru_res, z_en_res = resolve_zone(best_npc["zone_en"])
@@ -1618,7 +1701,7 @@ def write_outputs(beasts):
         "-- Sources: Petopia Gallery + Blizzard Wago DB2 + CreatureDisplayDB + GHP",
         "-- DO NOT EDIT MANUALLY — Run `python tools/build_database.py` to update.",
         "-- ============================================================================",
-        'local MAJOR, MINOR = "HunterPetsDB-1.0", 6',
+        'local MAJOR, MINOR = "HunterPetsDB-1.0", 7',
         "local LibStub = _G.LibStub",
         "local DB = LibStub and LibStub:NewLibrary(MAJOR, MINOR) or {}",
         "_G.HunterPetsDB = DB",
