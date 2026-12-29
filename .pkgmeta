@@ -4,6 +4,7 @@ enable-nolib-creation: no
 ignore:
   - .github
   - .gitignore
+  - scripts
   - tools
   - Screenshots
   - logo.png
@@ -11,9 +12,4 @@ ignore:
   - logo.jpg
   - README.md
   - DOCS_DATABASE_PIPELINE.md
-  - BeastCollector_v1.0.0_CurseForge.zip
-  - BeastCollector_v1.1.0_CurseForge.zip
-  - BeastCollector_v1.1.1_CurseForge.zip
-  - BeastCollector_v1.1.2_CurseForge.zip
-  - BeastCollector_v1.1.3_CurseForge.zip
-  - BeastCollector_v1.1.4_CurseForge.zip
+  - "*.zip"
