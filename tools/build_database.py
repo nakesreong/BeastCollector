@@ -1223,6 +1223,19 @@ def load_uimap_lookup():
         "neltharus": (2022, 25.6, 56.4, "Нелтарий (Берега Пробуждения)", "Neltharus (The Waking Shores)"),
         "mogu island progression events": (504, 60.5, 37.3, "Остров Грома (Сценарий)", "Isle of Thunder (Scenario)"),
         "kings' rest": (862, 37.5, 39.5, "Гробница Королей (Зулдазар)", "Kings' Rest (Zuldazar)"),
+        "amirdrassil": (2200, 27.3, 31.0, "Амирдрассил (Изумрудный Сон)", "Amirdrassil (Emerald Dream)"),
+        "amirdrassil, the dream's hope": (2200, 27.3, 31.0, "Амирдрассил (Изумрудный Сон)", "Amirdrassil (Emerald Dream)"),
+        "old hillsbrad foothills": (71, 63.2, 50.2, "Старые предгорья Хилсбрада (Пещеры Времени)", "Old Hillsbrad Foothills (Caverns of Time)"),
+        "wailing caverns": (10, 42.1, 66.2, "Пещеры Стенаний (Северные Степи)", "Wailing Caverns (Northern Barrens)"),
+        "blackfathom deeps": (63, 14.5, 13.8, "Непроглядная Пучина (Ясеневый лес)", "Blackfathom Deeps (Ashenvale)"),
+        "atal'dazar": (862, 43.4, 39.5, "Атал'Дазар (Зулдазар)", "Atal'Dazar (Zuldazar)"),
+        "the seat of the triumvirate": (882, 22.3, 56.1, "Престол Триумвирата (Эредат)", "The Seat of the Triumvirate (Eredath)"),
+        "hellfire ramparts": (100, 47.7, 53.6, "Бастионы Адского Пламени (Полуостров Адского Пламени)", "Hellfire Ramparts (Hellfire Peninsula)"),
+        "halls of valor": (634, 72.7, 70.5, "Чертоги Доблести (Штормхейм)", "Halls of Valor (Stormheim)"),
+        "drak'tharon keep": (116, 17.4, 21.2, "Крепость Драк'Тарон (Седые холмы)", "Drak'Tharon Keep (Grizzly Hills)"),
+        "uldaman": (15, 42.8, 13.4, "Ульдаман (Бесплодные земли)", "Uldaman (Badlands)"),
+        "island expeditions": (1161, 66.4, 36.0, "Островные экспедиции (Гавань Боралуса)", "Island Expeditions (Boralus Harbor)"),
+        "island expeditions (bfa)": (1161, 66.4, 36.0, "Островные экспедиции (Гавань Боралуса)", "Island Expeditions (Boralus Harbor)"),
     }
 
     def resolve_instance_entrance(z_raw: str):
@@ -1265,7 +1278,7 @@ def load_uimap_lookup():
         if "Khaz Algar Delves" in z_raw:
             return 2248, "Вылазки Каз Алгара", "Khaz Algar Delves"
         if "Island Expeditions" in z_raw:
-            return 862, "Островные экспедиции (BfA)", "Island Expeditions (BfA)"
+            return 1161, "Островные экспедиции (Гавань Боралуса)", "Island Expeditions (Boralus Harbor)"
         return None, clean, clean
 
     resolve_zone.get_entrance = resolve_instance_entrance
@@ -1586,6 +1599,8 @@ def parse_petopia_gallery(uimap_ru, uimap_en, resolve_zone, creature_ru_name, cr
             zone_en = zone_en or z_en_res
         if not coords and hasattr(resolve_zone, "get_entrance"):
             ent = resolve_zone.get_entrance(best_npc["zone_en"])
+            if not ent and "Island Expeditions" in (best_npc["zone_en"] or ""):
+                ent = resolve_zone.get_entrance("island expeditions")
             if ent:
                 if not map_id:
                     map_id = ent[0]
@@ -1701,7 +1716,7 @@ def write_outputs(beasts):
         "-- Sources: Petopia Gallery + Blizzard Wago DB2 + CreatureDisplayDB + GHP",
         "-- DO NOT EDIT MANUALLY — Run `python tools/build_database.py` to update.",
         "-- ============================================================================",
-        'local MAJOR, MINOR = "HunterPetsDB-1.0", 7',
+        'local MAJOR, MINOR = "HunterPetsDB-1.0", 8',
         "local LibStub = _G.LibStub",
         "local DB = LibStub and LibStub:NewLibrary(MAJOR, MINOR) or {}",
         "_G.HunterPetsDB = DB",
